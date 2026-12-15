@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/luigiplr/ai-accounts/releases/latest"><strong>Download for Mac</strong></a>
-  &nbsp;·&nbsp; <a href="https://ai-accounts.client-factory-poc.workers.dev">Website</a>
+  &nbsp;·&nbsp; <a href="https://aiaccounts.app">Website</a>
   &nbsp;·&nbsp; macOS 14 or later &nbsp;·&nbsp; Free and open source
 </p>
 
@@ -44,7 +44,7 @@ Signing in through the browser (with Google, say) ends with a `claude://` link t
 Setup takes a minute. It checks that Claude Desktop is installed, asks for one permission, and sets up the Dock.
 
 <p align="center">
-  <img src="screenshots/welcome.png" width="400" alt="Setup, step one: Claude accounts, side by side">
+  <img src="screenshots/welcome.png" width="400" alt="Setup, step one: Your AI accounts, side by side">
   &nbsp;
   <img src="screenshots/setup.png" width="400" alt="Setup, step two: One permission, with a copy of the System Settings switch to turn on">
 </p>

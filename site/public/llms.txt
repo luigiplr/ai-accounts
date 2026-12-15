@@ -2,7 +2,7 @@
 
 > A free, open source Mac app (MIT) that runs several Claude Desktop accounts at the same time. Each account gets its own copy of Claude Desktop, its own sign-in and data, and an icon with the company's logo as a badge. Not made by or affiliated with Anthropic.
 
-- Site: https://ai-accounts.client-factory-poc.workers.dev/
+- Site: https://aiaccounts.app/
 - Source: https://github.com/luigiplr/ai-accounts
 - Download: https://github.com/luigiplr/ai-accounts/releases/latest
 - Needs: macOS 14 or later, and Claude Desktop (https://claude.ai/download) in /Applications

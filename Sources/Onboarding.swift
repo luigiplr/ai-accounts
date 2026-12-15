@@ -66,7 +66,7 @@ struct OnboardingView: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
             title("Your AI accounts, side by side")
-            subtitle("A separate app for each account, all open at once.")
+            subtitle("Personal and work, each signed in and open at once.")
             VStack(alignment: .leading, spacing: 16) {
                 feature("person.2.fill", "Separate sign-ins", "Chats and settings stay with their account.")
                 feature("app.badge.fill", "A logo on each icon", "See which one is which in the Dock.")

@@ -17,7 +17,7 @@ Task {
     defer { done.signal() }
     do {
         var window: SCWindow?
-        for _ in 0..<20 {
+        for _ in 0..<60 {
             let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
             let mine = content.windows.filter { $0.owningApplication?.processID == pid && (smallest || $0.windowLayer == 0) && $0.frame.height > 100 }
             window = smallest ? mine.min { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height } : mine.first
