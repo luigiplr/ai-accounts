@@ -26,7 +26,7 @@ struct DockOptionCards: View {
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
             preview()
                 .frame(maxWidth: .infinity)
-                .frame(height: compact ? 62 : 78, alignment: .bottom)
+                .frame(height: compact ? 104 : 116, alignment: .bottom)
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white)
@@ -177,8 +177,9 @@ private struct StackPreview: View {
                     .opacity(fanned && !label.isEmpty ? 1 : 0)
                     .scaleEffect(fanned ? 1 : 0.6, anchor: .trailing)
             }
-            .rotationEffect(.degrees(fanned ? -Double(n) * 3 : 0), anchor: .bottomTrailing)
-            .offset(x: fanned ? -n * n * 1.6 : 0, y: fanned ? -n * (tile + 7) : 0)
+            .scaleEffect(fanned ? 0.8 : 1, anchor: .bottomTrailing)
+            .rotationEffect(.degrees(fanned ? -Double(n) * 2.5 : 0), anchor: .bottomTrailing)
+            .offset(x: fanned ? -n * n * 1.3 : 0, y: fanned ? -n * (tile * 0.8 + 3) : 0)
             .animation(.spring(response: 0.42, dampingFraction: 0.72).delay(fanned ? Double(level) * 0.03 : 0), value: fanned)
     }
 

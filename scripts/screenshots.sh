@@ -12,7 +12,8 @@ mkdir -p screenshots "$DEMO/Library/Preferences"
 
 srcs=$(ls Sources/*.swift | grep -v '/App.swift$')
 swiftc -O -target "$(uname -m)-apple-macos14.0" -o "$DEMO/demo" $srcs scripts/demo/main.swift
-CFFIXED_USER_HOME="$DEMO" "$DEMO/demo" "$DEMO/fieldwork.png"
+CFFIXED_USER_HOME="$DEMO" "$DEMO/demo" "$DEMO/fieldwork.png" "$DEMO"
+for f in "$DEMO"/icon-*.png "$DEMO"/logo-*.png; do sips -Z 128 "$f" --out site/public/ >/dev/null; done
 
 cat > "$DEMO/winid.swift" <<'SWIFT'
 import CoreGraphics
@@ -61,6 +62,20 @@ pid=$!
 "$DEMO/record" $pid 5.6 "$DEMO/frames"
 kill $pid 2>/dev/null || true
 wait $pid 2>/dev/null || true
-# Every other frame (about 12 a second) at 640 px keeps the GIF a few MB.
-"$DEMO/gif" screenshots/demo.gif 640 $(ls "$DEMO"/frames/*.png | awk 'NR % 2 == 1')
+# Every other frame (about 12 a second) keeps the README's GIF a few MB.
+"$DEMO/gif" screenshots/demo.gif 800 $(ls "$DEMO"/frames/*.png | awk 'NR % 2 == 1')
+
+# demo.mp4 for the landing page: the same demo as a 2x, 60 fps H.264 video.
+swiftc -O -o "$DEMO/record-video" scripts/demo/record-video.swift
+CFFIXED_USER_HOME="$DEMO" "$APP" -onboarded YES -ScreenshotDemo YES >/dev/null 2>&1 &
+pid=$!
+"$DEMO/record-video" $pid 6 site/public/demo.mp4
+kill $pid 2>/dev/null || true
+wait $pid 2>/dev/null || true
+echo "site/public/demo.mp4"
+swiftc -O -o "$DEMO/poster" scripts/demo/poster.swift
+"$DEMO/poster" site/public/demo.mp4 site/public/demo-poster.png site/public/og.png
+sips -s format jpeg -s formatOptions 82 site/public/demo-poster.png --out site/public/demo-poster.jpg >/dev/null && rm site/public/demo-poster.png
+echo "site/public/demo-poster.jpg, site/public/og.png"
 echo "screenshots/demo.gif ($(ls "$DEMO"/frames | wc -l | tr -d ' ') frames)"
+

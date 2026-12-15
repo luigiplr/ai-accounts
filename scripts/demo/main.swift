@@ -59,4 +59,20 @@ try Launcher.write(name: "Northwind", logo: northwind)
 try Launcher.write(name: "Lumen Studio", logo: lumen)
 // Fieldwork's mark is what the add sheet shows.
 try BadgeIcon.writePNG(fieldwork, to: URL(fileURLWithPath: out))
+
+// The badged icons and logos the landing page shows, when asked for.
+if CommandLine.arguments.count > 2 {
+    let dir = URL(fileURLWithPath: CommandLine.arguments[2])
+    func icon(_ logo: NSImage?, _ name: String) throws {
+        guard let cg = BadgeIcon.render(logo: logo) else { return }
+        try BadgeIcon.writePNG(NSImage(cgImage: cg, size: NSSize(width: 256, height: 256)), to: dir.appending(path: "\(name).png"))
+    }
+    try icon(nil, "icon-personal")
+    try icon(northwind, "icon-northwind")
+    try icon(lumen, "icon-lumen")
+    try icon(fieldwork, "icon-fieldwork")
+    for (logo, name) in [(northwind, "logo-northwind"), (lumen, "logo-lumen"), (fieldwork, "logo-fieldwork")] {
+        try BadgeIcon.writePNG(logo, to: dir.appending(path: "\(name).png"))
+    }
+}
 print("demo accounts ready")

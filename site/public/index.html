@@ -1,288 +1,372 @@
 <!doctype html>
-<html lang="en" data-type="software">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Accounts for Claude Desktop: several Claude accounts on one Mac</title>
-<meta name="description" content="A free Mac app that runs several Claude Desktop accounts at once, each with its own sign-in and its own icon.">
-<meta name="theme-color" content="#2a1d4d">
+<title>Accounts for Claude Desktop: use several Claude accounts at once on a Mac</title>
+<meta name="description" content="Run personal, work and client Claude accounts side by side on your Mac. Each gets its own Claude Desktop, sign-in and logo. Free and open source.">
+<link rel="canonical" href="https://accounts-for-claude-desktop.client-factory-poc.workers.dev/">
+<meta name="theme-color" content="#fbfaf8">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Accounts for Claude Desktop">
 <meta property="og:title" content="Accounts for Claude Desktop">
-<meta property="og:description" content="Run several Claude accounts on one Mac at the same time. Free and open source.">
-<meta property="og:image" content="/icon-512.png">
+<meta property="og:description" content="Every Claude account open at once on your Mac. Free and open source.">
+<meta property="og:url" content="https://accounts-for-claude-desktop.client-factory-poc.workers.dev/">
+<meta property="og:image" content="https://accounts-for-claude-desktop.client-factory-poc.workers.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Accounts for Claude Desktop">
+<meta name="twitter:description" content="Every Claude account open at once on your Mac. Free and open source.">
+<meta name="twitter:image" content="https://accounts-for-claude-desktop.client-factory-poc.workers.dev/og.png">
 <link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="/icon-512.png">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable summary">
+<link rel="preload" as="image" href="/demo-poster.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Accounts for Claude Desktop",
+      "description": "A Mac app that runs several Claude Desktop accounts at the same time, each with its own sign-in, data and badged icon.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "macOS 14 or later",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "license": "https://opensource.org/licenses/MIT",
+      "url": "https://accounts-for-claude-desktop.client-factory-poc.workers.dev/",
+      "downloadUrl": "https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest",
+      "codeRepository": "https://github.com/luigiplr/accounts-for-claude-desktop",
+      "image": "https://accounts-for-claude-desktop.client-factory-poc.workers.dev/og.png",
+      "author": { "@type": "Person", "name": "Luigi Poole", "url": "https://github.com/luigiplr" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Can I use two Claude accounts at the same time on a Mac?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Not in Claude Desktop alone, which signs in to one account at a time. Accounts for Claude Desktop gives each account its own copy of Claude Desktop, so a personal account and a work account can both be open." } },
+        { "@type": "Question", "name": "Does it change Claude Desktop?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. The Claude in Applications is never changed. Each extra account runs from its own APFS clone of it, which takes almost no disk space and picks up Claude's updates." } },
+        { "@type": "Question", "name": "Where are each account's chats and settings kept?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Each extra account has its own folder, ~/Library/Application Support/Claude-<name>. The Personal account keeps Claude's usual folder, so an existing sign-in carries over." } },
+        { "@type": "Question", "name": "Why does it ask for App Management?",
+          "acceptedAnswer": { "@type": "Answer", "text": "So it can put each account's logo on that account's copy of Claude, which makes the logo show in the Dock while the account is open. Everything else works without it." } },
+        { "@type": "Question", "name": "Is it free?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. It's free and open source under the MIT licence." } },
+        { "@type": "Question", "name": "Is it made by Anthropic?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. It's an independent open source project. Claude is a trademark of Anthropic, PBC." } }
+      ]
+    }
+  ]
+}
+</script>
 <style>
   :root {
-    --night: #151024;
-    --plum: #2a1d4d;
-    --indigo: #3a3f8f;
+    --bg: #fbfaf8;
+    --ink: #17141f;
+    --muted: #6b6676;
+    --line: #e7e3ea;
+    --card: #ffffff;
     --clay: #e07a52;
-    --teal: #4cc0a8;
-    --ink: #f6f3fb;
-    --muted: rgba(246, 243, 251, 0.66);
-    --faint: rgba(246, 243, 251, 0.14);
-    --glass: rgba(255, 255, 255, 0.06);
-    --wrap: min(1120px, 100% - 48px);
-    color-scheme: dark;
+    --indigo: #5b62e0;
+    --teal: #3fae97;
+    --plum: #2a1d4d;
+    --wrap: min(1080px, 100% - 40px);
+    color-scheme: light;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
   body {
-    margin: 0;
-    background: var(--night);
-    color: var(--ink);
-    font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
-    -webkit-font-smoothing: antialiased;
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
   }
-  img { max-width: 100%; display: block; }
+  img, video { display: block; max-width: 100%; }
   a { color: inherit; }
   .wrap { width: var(--wrap); margin-inline: auto; }
-  .skip { position: absolute; left: -999px; top: 8px; background: #fff; color: #000; padding: 8px 12px; border-radius: 8px; z-index: 10; }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: #fff; padding: 8px 12px; border-radius: 8px; z-index: 20; }
   .skip:focus { left: 12px; }
-  :focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 6px; }
+  :focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; border-radius: 8px; }
 
-  /* Nav */
-  nav { position: absolute; inset: 0 0 auto; z-index: 5; padding-top: env(safe-area-inset-top, 0px); }
-  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; letter-spacing: -0.01em; }
-  .brand img { width: 30px; height: 30px; }
-  .nav-link { font-size: 15px; color: var(--muted); text-decoration: none; padding: 10px 4px; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .25s, color .2s; }
-  .nav-link:hover { color: var(--ink); background-size: 100% 1px; }
+  header { padding-top: env(safe-area-inset-top, 0px); }
+  header .wrap { height: 72px; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 650; letter-spacing: -0.01em; text-decoration: none; }
+  .brand img { width: 28px; height: 28px; }
+  .gh { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 550; text-decoration: none; color: var(--ink); transition: background-color .2s; }
+  .gh:hover { background: rgba(23, 20, 31, 0.06); }
+  .gh svg { width: 18px; height: 18px; }
 
   /* Hero */
-  .hero {
-    position: relative; overflow: hidden; min-height: 100svh;
-    display: grid; align-items: center; padding: 112px 0 64px;
-    background:
-      radial-gradient(60% 50% at 22% 92%, rgba(224, 122, 82, 0.42), transparent 70%),
-      radial-gradient(50% 45% at 4% 0%, rgba(115, 128, 242, 0.42), transparent 70%),
-      radial-gradient(40% 40% at 100% 18%, rgba(76, 192, 168, 0.16), transparent 70%),
-      linear-gradient(135deg, var(--indigo), var(--plum) 50%, var(--night));
-  }
-  .hero .wrap { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 56px; align-items: center; }
-  h1 { font-size: clamp(38px, 5.2vw, 64px); line-height: 1.04; letter-spacing: -0.035em; margin: 0; font-weight: 700; }
-  .lede { font-size: clamp(17px, 1.6vw, 20px); color: var(--muted); margin: 20px 0 0; max-width: 30em; }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-  .btn {
-    display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 24px;
-    border-radius: 999px; font-weight: 600; font-size: 16px; text-decoration: none;
-    transition: transform .18s ease, box-shadow .2s ease, background-color .2s;
-  }
+  .hero { text-align: center; padding: 56px 0 0; position: relative; }
+  .tag { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 13.5px; font-weight: 550; text-decoration: none; color: var(--ink); transition: transform .2s, box-shadow .2s; }
+  .tag:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(23, 20, 31, 0.08); }
+  .tag b { background: var(--ink); color: #fff; font-size: 11.5px; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
+  h1 { font-size: clamp(38px, 6vw, 68px); line-height: 1.02; letter-spacing: -0.04em; font-weight: 700; margin: 22px auto 0; max-width: 12em; text-wrap: balance; }
+  .lede { font-size: clamp(17px, 1.7vw, 19px); color: var(--muted); max-width: 31em; margin: 18px auto 0; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 30px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 12px; font-family: inherit; font-size: 15.5px; font-weight: 600; line-height: 1; text-decoration: none; cursor: pointer; border: 0; transition: transform .16s ease, box-shadow .2s, background-color .2s; }
   .btn:hover { transform: translateY(-2px); }
   .btn:active { transform: translateY(0) scale(0.98); }
-  .btn-primary { background: linear-gradient(#fff, #e6e3ee); color: var(--plum); box-shadow: 0 8px 28px rgba(255, 255, 255, 0.18); }
-  .btn-primary:hover { box-shadow: 0 10px 36px rgba(255, 255, 255, 0.28); }
-  .btn-quiet { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.22); color: var(--ink); }
-  .btn-quiet:hover { background: rgba(255, 255, 255, 0.16); }
-  .btn svg { width: 18px; height: 18px; }
-  .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 26px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
-  .facts li { display: flex; align-items: center; gap: 8px; }
-  .facts li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+  .btn svg { width: 18px; height: 18px; flex: none; }
+  .btn-dark { background: var(--ink); color: #fff; box-shadow: 0 6px 20px rgba(23, 20, 31, 0.22); }
+  .btn-dark:hover { box-shadow: 0 10px 28px rgba(23, 20, 31, 0.28); }
+  .btn-light { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  .btn-light:hover { box-shadow: 0 8px 22px rgba(23, 20, 31, 0.08); }
+  .small { font-size: 13px; color: var(--muted); margin-top: 14px; }
 
-  .window {
-    border-radius: 16px; overflow: hidden; background: #241a3d;
-    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12);
-  }
-  .window img { width: 100%; height: auto; }
+  .stage { position: relative; margin-top: 56px; padding-bottom: 72px; }
+  .cloud { position: absolute; inset: 8% -10% 0; z-index: 0; pointer-events: none; filter: blur(60px) saturate(1.15); opacity: .95; }
+  .cloud span { position: absolute; border-radius: 50%; }
+  .cloud span:nth-child(1) { left: 0; top: 18%; width: 46%; height: 70%; background: radial-gradient(closest-side, #f08a5d, rgba(240, 138, 93, 0)); animation: drift 14s ease-in-out infinite alternate; }
+  .cloud span:nth-child(2) { right: 2%; top: 8%; width: 44%; height: 72%; background: radial-gradient(closest-side, #6c74ee, rgba(108, 116, 238, 0)); animation: drift 17s ease-in-out infinite alternate-reverse; }
+  .cloud span:nth-child(3) { left: 30%; top: 0; width: 40%; height: 45%; background: radial-gradient(closest-side, #ffb26b, rgba(255, 178, 107, 0)); animation: drift 12s ease-in-out infinite alternate; }
+  .cloud span:nth-child(4) { right: 14%; bottom: 0; width: 34%; height: 46%; background: radial-gradient(closest-side, #57c9b0, rgba(87, 201, 176, 0)); animation: drift 15s ease-in-out infinite alternate-reverse; }
+  @keyframes drift { to { transform: translate3d(3%, -4%, 0) scale(1.06); } }
+  .screen { position: relative; z-index: 1; width: min(940px, 100%); margin-inline: auto; border-radius: 16px; overflow: hidden; background: #2b2150; box-shadow: 0 50px 100px -20px rgba(42, 29, 77, 0.45), 0 0 0 1px rgba(23, 20, 31, 0.08); aspect-ratio: 1720 / 1084; }
+  .screen video { width: 100%; height: 100%; object-fit: cover; }
 
   /* Entrance, once on load */
-  [data-enter] > * { opacity: 0; transform: translateY(14px); animation: enter .8s cubic-bezier(.2, .7, .2, 1) forwards; }
-  [data-enter] > :nth-child(2) { animation-delay: .15s; }
-  .hero-visual { animation: rise 1s .25s cubic-bezier(.2, .7, .2, 1) forwards; opacity: 0; transform: translateY(24px) scale(.98); }
+  .enter > * { opacity: 0; transform: translateY(12px); animation: enter .8s cubic-bezier(.2, .7, .2, 1) forwards; }
+  .enter > :nth-child(2) { animation-delay: .06s; }
+  .enter > :nth-child(3) { animation-delay: .12s; }
+  .enter > :nth-child(4) { animation-delay: .18s; }
+  .stage { opacity: 0; transform: translateY(24px); animation: enter 1s .25s cubic-bezier(.2, .7, .2, 1) forwards; }
   @keyframes enter { to { opacity: 1; transform: none; } }
-  @keyframes rise { to { opacity: 1; transform: none; } }
 
-  /* Sections */
-  section.feature { min-height: 100svh; display: grid; align-items: center; padding: 96px 0; }
-  section.feature:nth-of-type(odd) { background: linear-gradient(180deg, var(--night), #1b1430); }
-  section.feature:nth-of-type(even) { background: linear-gradient(180deg, #1b1430, var(--night)); }
-  .split { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 64px; align-items: center; }
-  .split.flip { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
-  .split.flip .copy { order: 2; }
-  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); margin: 0 0 14px; }
-  h2 { font-size: clamp(30px, 3.6vw, 46px); line-height: 1.08; letter-spacing: -0.03em; margin: 0; }
-  .copy p { color: var(--muted); margin: 18px 0 0; max-width: 28em; }
-  .shot { border-radius: 14px; overflow: hidden; transition: transform .35s ease; }
-  .shot img { transition: transform .6s ease; }
-  .shot:hover img { transform: scale(1.025); }
+  /* Features grid */
+  .features { padding: 40px 0 96px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 18px; background: var(--card); overflow: hidden; }
+  .cell { padding: 28px 30px 30px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .cell:nth-child(2n) { border-right: 0; }
+  .cell:nth-last-child(-n + 2) { border-bottom: 0; }
+  .demo { height: 210px; display: grid; place-items: center; margin-bottom: 22px; border-radius: 14px; background: linear-gradient(180deg, #f6f4f8, #fbfaf8); position: relative; overflow: hidden; }
+  .cell h3 { display: inline; font-size: 16px; font-weight: 650; margin: 0; }
+  .cell p { display: inline; color: var(--muted); margin: 0; font-size: 15.5px; }
 
-  /* The link picker, drawn in HTML */
-  .picker {
-    width: min(420px, 100%); margin-inline: auto; padding: 22px; border-radius: 18px;
-    background:
-      radial-gradient(60% 60% at 20% 100%, rgba(224, 122, 82, 0.3), transparent 70%),
-      linear-gradient(135deg, #3d3a85, #2a1d4d 60%, #1c1430);
-    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12);
-  }
-  .picker h3 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
-  .picker .sub { margin: 4px 0 16px; font-size: 13px; color: var(--muted); }
-  .row {
-    display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-top: 7px;
-    border-radius: 12px; background: var(--glass); border: 1px solid rgba(255, 255, 255, 0.12);
-    transition: background-color .2s, transform .2s;
-    animation: pick 3.2s infinite;
-  }
-  .row:nth-of-type(2) { animation-delay: -2.13s; }
-  .row:nth-of-type(3) { animation-delay: -1.06s; }
-  @keyframes pick { 0%, 30% { background: rgba(255, 255, 255, 0.16); } 34%, 100% { background: var(--glass); } }
-  .picker:hover .row { animation-play-state: paused; }
-  .row:hover { background: rgba(255, 255, 255, 0.16); }
-  .row .ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #fff; }
-  .row strong { display: block; font-size: 14px; }
-  .row small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-  .row small::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 6px var(--teal); }
-  .row .key { margin-left: auto; font-size: 12px; color: rgba(255, 255, 255, 0.4); }
+  /* Fragment: logo picker */
+  .picker { width: 300px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: 0 10px 30px rgba(23, 20, 31, 0.06); }
+  .field { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 13.5px; }
+  .field .caret { width: 1.5px; height: 15px; background: var(--indigo); animation: blink 1s steps(1) infinite; margin-left: -6px; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .tiles { display: flex; gap: 7px; margin-top: 11px; }
+  .tile { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 650; font-size: 14px; border: 1px solid rgba(23, 20, 31, 0.06); outline: 2px solid transparent; outline-offset: 2px; animation: choose 4s infinite; }
+  .tile img { width: 100%; height: 100%; border-radius: 9px; }
+  /* The selection ring steps from tile to tile. */
+  .tile:nth-child(2) { animation-delay: -3.2s; } .tile:nth-child(3) { animation-delay: -2.4s; } .tile:nth-child(4) { animation-delay: -1.6s; } .tile:nth-child(5) { animation-delay: -.8s; }
+  @keyframes choose { 0%, 18% { outline-color: var(--ink); transform: scale(1.06); } 20%, 100% { outline-color: transparent; transform: none; } }
 
-  /* How it works */
-  .how { min-height: 100svh; display: grid; align-items: center; padding: 96px 0; background: linear-gradient(180deg, var(--night), #1b1430); }
-  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 40px; }
-  .step {
-    padding: 26px; border-radius: 16px; background: var(--glass); border: 1px solid rgba(255, 255, 255, 0.12);
-    transition: transform .2s ease, background-color .2s;
-  }
-  .step:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.09); }
-  .step b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fff; color: var(--plum); font-size: 14px; }
-  .step h3 { margin: 16px 0 6px; font-size: 18px; letter-spacing: -0.01em; }
-  .step p { margin: 0; color: var(--muted); font-size: 15px; }
-  code { font: 0.9em ui-monospace, "SF Mono", Menlo, monospace; background: rgba(255, 255, 255, 0.08); padding: 1px 6px; border-radius: 6px; }
+  /* Fragment: link picker */
+  .links { width: 290px; background: linear-gradient(140deg, #3d3a85, #2a1d4d 65%); border-radius: 14px; padding: 14px; color: #fff; box-shadow: 0 14px 34px rgba(42, 29, 77, 0.3); }
+  .links strong { font-size: 14px; }
+  .lrow { display: flex; align-items: center; gap: 10px; margin-top: 7px; padding: 7px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 13px; font-weight: 600; animation: hl 3.3s infinite; }
+  .lrow img { width: 26px; height: 26px; }
+  .lrow small { margin-left: auto; font-size: 11px; color: rgba(255, 255, 255, 0.45); font-weight: 500; }
+  .lrow:nth-of-type(2) { animation-delay: -2.2s; } .lrow:nth-of-type(3) { animation-delay: -1.1s; }
+  @keyframes hl { 0%, 30% { background: rgba(255, 255, 255, 0.2); } 34%, 100% { background: rgba(255, 255, 255, 0.07); } }
+
+  /* Fragment: Dock */
+  .dock { display: flex; align-items: flex-end; gap: 10px; padding: 10px 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.75); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(23, 20, 31, 0.08); }
+  .dock .app { width: 46px; height: 46px; position: relative; transition: transform .2s; animation: hop 3s ease-in-out infinite; }
+  .dock .app img { width: 100%; height: 100%; }
+  .dock .app::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--ink); opacity: .55; }
+  .dock .other { width: 46px; height: 46px; border-radius: 11px; background: #e9e6ee; animation: none; }
+  .dock .other::after { display: none; }
+  .dock .app:nth-child(3) { animation-delay: .25s; } .dock .app:nth-child(4) { animation-delay: .5s; }
+  @keyframes hop { 0%, 70%, 100% { transform: none; } 78% { transform: translateY(-12px); } 86% { transform: none; } 92% { transform: translateY(-4px); } }
+
+  /* Fragment: permission */
+  .perm { width: 310px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(23, 20, 31, 0.06); overflow: hidden; }
+  .perm .crumb { padding: 9px 14px; font-size: 11.5px; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .perm .prow { display: flex; align-items: center; gap: 10px; padding: 11px 14px; font-size: 13.5px; font-weight: 550; }
+  .perm .prow img { width: 26px; height: 26px; }
+  .switch { margin-left: auto; width: 36px; height: 21px; border-radius: 999px; background: #dcd8e2; position: relative; animation: sw 3s infinite; }
+  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); animation: knob 3s infinite; }
+  @keyframes sw { 0%, 40% { background: #dcd8e2; } 50%, 100% { background: var(--teal); } }
+  @keyframes knob { 0%, 40% { transform: none; } 50%, 100% { transform: translateX(15px); } }
+
+  /* FAQ */
+  .faq { padding: 24px 0 96px; }
+  h2 { font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 26px; text-align: center; }
+  details { border-bottom: 1px solid var(--line); max-width: 760px; margin-inline: auto; }
+  summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 4px; font-weight: 600; font-size: 16.5px; min-height: 44px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; font-size: 22px; font-weight: 400; color: var(--muted); transition: transform .2s; }
+  details[open] summary::after { transform: rotate(45deg); }
+  details p { margin: 0 4px 18px; color: var(--muted); max-width: 40em; }
 
   /* Close */
-  .close {
-    min-height: 100svh; display: grid; align-items: center; text-align: center; padding: 96px 0;
-    background:
-      radial-gradient(50% 50% at 50% 100%, rgba(224, 122, 82, 0.35), transparent 70%),
-      linear-gradient(180deg, #1b1430, var(--plum));
-  }
-  .close img.icon { width: 128px; height: 128px; margin: 0 auto 28px; filter: drop-shadow(0 20px 40px rgba(0, 0, 0, .45)); transition: transform .3s ease; }
-  .close img.icon:hover { transform: translateY(-4px) rotate(-2deg); }
-  .close h2 { font-size: clamp(34px, 4.6vw, 58px); }
-  .close p { color: var(--muted); margin: 16px auto 0; max-width: 32em; }
-  .close .actions { justify-content: center; }
+  .close { text-align: center; padding: 40px 0 112px; }
+  .close img { width: 96px; height: 96px; margin: 0 auto 22px; filter: drop-shadow(0 16px 30px rgba(42, 29, 77, 0.28)); transition: transform .3s; }
+  .close img:hover { transform: translateY(-3px) rotate(-3deg); }
 
-  footer { padding: 28px 0 calc(28px + env(safe-area-inset-bottom, 0px)); font-size: 13px; color: rgba(246, 243, 251, 0.45); background: var(--plum); border-top: 1px solid var(--faint); }
-  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; }
-  footer a { color: rgba(246, 243, 251, 0.7); }
+  footer { border-top: 1px solid var(--line); padding: 24px 0 calc(24px + env(safe-area-inset-bottom, 0px)); font-size: 13px; color: var(--muted); }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; }
+  footer a { text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
 
-  @media (max-width: 900px) {
-    .hero .wrap, .split, .split.flip { grid-template-columns: 1fr; gap: 40px; }
-    .split.flip .copy { order: 0; }
-    .steps { grid-template-columns: 1fr; }
-    .hero { padding-top: 104px; }
-    section.feature, .how, .close { min-height: auto; padding: 88px 0; }
-  }
-  @media (max-width: 480px) {
-    .actions .btn { width: 100%; justify-content: center; }
-    .nav-link { display: none; }
+  /* Set up with AI */
+  dialog { border: 0; padding: 0; border-radius: 18px; width: min(560px, 100% - 32px); box-shadow: 0 40px 100px rgba(23, 20, 31, 0.35); color: var(--ink); }
+  dialog::backdrop { background: rgba(23, 20, 31, 0.35); backdrop-filter: blur(4px); }
+  .dlg { padding: 24px; }
+  .dlg h2 { font-size: 22px; text-align: left; margin: 0 0 6px; }
+  .dlg > p { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
+  .prompt { background: #f5f3f8; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font: 13.5px/1.55 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; max-height: 260px; overflow: auto; }
+  .dlg .actions { justify-content: flex-end; margin-top: 16px; }
+
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: 1fr; }
+    .cell { border-right: 0; }
+    .cell:nth-last-child(2) { border-bottom: 1px solid var(--line); }
+    .hero { padding-top: 32px; }
+    .stage { margin-top: 40px; padding-bottom: 48px; }
+    .actions .btn { width: 100%; }
+    .picker, .links, .perm { transform: scale(.92); }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
-    [data-enter] > *, .hero-visual { opacity: 1; transform: none; }
+    .enter > *, .stage { opacity: 1; transform: none; }
   }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<nav aria-label="Main">
+<header>
   <div class="wrap">
-    <a class="brand" href="/"><img src="/icon.png" alt="" width="30" height="30">Accounts for Claude Desktop</a>
-    <a class="nav-link" href="https://github.com/luigiplr/accounts-for-claude-desktop">Source on GitHub</a>
+    <a class="brand" href="/"><img src="/icon.png" alt="" width="28" height="28">Accounts for Claude Desktop</a>
+    <a class="gh" href="https://github.com/luigiplr/accounts-for-claude-desktop">
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      GitHub
+    </a>
   </div>
-</nav>
+</header>
 
 <main id="main">
-  <section class="hero">
-    <div class="wrap">
-      <div data-enter>
-        <h1>Several Claude accounts on one Mac, all open at once.</h1>
-        <div>
-          <p class="lede">Personal, work and every client get their own Claude Desktop, signed in on its own, with the company's logo on its icon. No more signing out to switch.</p>
-          <div class="actions">
-            <a class="btn btn-primary" href="https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
-              Download for Mac
-            </a>
-            <a class="btn btn-quiet" href="https://github.com/luigiplr/accounts-for-claude-desktop">Read the source</a>
+  <section class="hero" aria-labelledby="title">
+    <div class="wrap enter">
+      <a class="tag" href="https://github.com/luigiplr/accounts-for-claude-desktop"><b>Open source</b> Free for Mac</a>
+      <h1 id="title">Every Claude account, open at once</h1>
+      <p class="lede">Personal, work and each client get their own Claude Desktop, with its own sign-in and the company's logo on the icon.</p>
+      <div>
+        <div class="actions">
+          <a class="btn btn-dark" href="https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.6c-.02-2.2 1.8-3.27 1.88-3.32-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.73 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.23 1.18-2.42 1.2-2.48-.03-.01-2.3-.88-2.32-3.5zM14.2 6.13c.6-.73 1.01-1.74.9-2.75-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.67-.92 2.66.97.07 1.96-.49 2.56-1.22z"/></svg>
+            Download for Mac
+          </a>
+          <button class="btn btn-light" type="button" id="ai-open">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.4l-1.8-4.9L5 9.7l5.2-1.8L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg>
+            Set up with AI
+          </button>
+        </div>
+        <p class="small">macOS 14 or later. Needs <a href="https://claude.ai/download">Claude Desktop</a>.</p>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="cloud" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="wrap">
+        <div class="screen">
+          <video autoplay muted loop playsinline preload="auto" poster="/demo-poster.jpg" width="1720" height="1084"
+                 aria-label="The app's window: three Claude accounts with company badges, and the Dock options switching on.">
+            <source src="/demo.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="features" aria-label="Features">
+    <div class="wrap grid">
+      <div class="cell">
+        <div class="demo" aria-hidden="true">
+          <div class="picker">
+            <div class="field">Fieldwork<span class="caret"></span></div>
+            <div class="tiles">
+              <span class="tile"><img src="/logo-fieldwork.png" alt=""></span>
+              <span class="tile" style="background:#5b6bdb">F</span>
+              <span class="tile" style="background:#339e8c">F</span>
+              <span class="tile" style="background:#d9784f">F</span>
+              <span class="tile" style="background:#28293a">F</span>
+            </div>
           </div>
-          <ul class="facts">
-            <li>Free and open source</li>
-            <li>macOS 14 or later</li>
-            <li>Signed and notarized</li>
-          </ul>
         </div>
+        <h3>Logos, found for you.</h3>
+        <p>Type a company's name and pick its logo from the site, or use initials.</p>
       </div>
-      <div class="hero-visual">
-        <div class="window">
-          <img src="/demo.gif" width="640" height="425" alt="The app's main window: a list of three Claude accounts, each with a company badge, and the Dock options switching on, with account icons hopping into a small Dock and a stack fanning out.">
+      <div class="cell">
+        <div class="demo" aria-hidden="true">
+          <div class="links">
+            <strong>Open link in…</strong>
+            <div class="lrow"><img src="/icon-northwind.png" alt="">Northwind<small>⌘1</small></div>
+            <div class="lrow"><img src="/icon-lumen.png" alt="">Lumen Studio<small>⌘2</small></div>
+            <div class="lrow"><img src="/icon-personal.png" alt="">Personal<small>⌘3</small></div>
+          </div>
         </div>
+        <h3>Sign-ins land in the right account.</h3>
+        <p>With several open, it asks which one a sign-in is for.</p>
+      </div>
+      <div class="cell">
+        <div class="demo" aria-hidden="true">
+          <div class="dock">
+            <span class="app other"></span>
+            <span class="app"><img src="/icon-personal.png" alt=""></span>
+            <span class="app"><img src="/icon-northwind.png" alt=""></span>
+            <span class="app"><img src="/icon-lumen.png" alt=""></span>
+            <span class="app other"></span>
+          </div>
+        </div>
+        <h3>A badge on every icon.</h3>
+        <p>Tell your accounts apart in the Dock, even while they're open.</p>
+      </div>
+      <div class="cell">
+        <div class="demo" aria-hidden="true">
+          <div class="perm">
+            <div class="crumb">Privacy &amp; Security › App Management</div>
+            <div class="prow"><img src="/icon.png" alt="">Accounts for Claude Desktop<span class="switch"></span></div>
+          </div>
+        </div>
+        <h3>One permission.</h3>
+        <p>Setup shows you where it is. Claude itself is never changed.</p>
       </div>
     </div>
   </section>
 
-  <section class="feature" aria-labelledby="logos">
-    <div class="wrap split">
-      <div class="copy">
-        <p class="eyebrow">Adding an account</p>
-        <h2 id="logos">Type a company's name, get its logo.</h2>
-        <p>The app looks for the logo on the company's website while you type. Pick one, use initials, or drop in any image. Each account's Claude icon wears it as a badge, in the Dock and in Spotlight.</p>
-      </div>
-      <div class="shot">
-        <img src="/add-account.png" width="1100" height="750" loading="lazy" alt="The New account sheet, with a name field, a website field, logo choices and a preview of the badged Claude icon.">
-      </div>
-    </div>
-  </section>
-
-  <section class="feature" aria-labelledby="links">
-    <div class="wrap split flip">
-      <div class="copy">
-        <p class="eyebrow">Sign-in links</p>
-        <h2 id="links">Every sign-in lands in the right account.</h2>
-        <p>A browser sign-in ends with a link back to Claude. With one account open, it goes straight there. With several, the app asks which one, with the one you opened last at the top.</p>
-      </div>
-      <div class="picker" aria-hidden="true">
-        <h3>Open link in…</h3>
-        <p class="sub">A Claude link for login.</p>
-        <div class="row"><span class="ic" style="background:#1e3a8a">N</span><span><strong>Northwind</strong><small>Open</small></span><span class="key">⌘1</span></div>
-        <div class="row"><span class="ic" style="background:#f97316">L</span><span><strong>Lumen Studio</strong><small>Open</small></span><span class="key">⌘2</span></div>
-        <div class="row"><span class="ic" style="background:#d9653c">P</span><span><strong>Personal</strong><small>Open</small></span><span class="key">⌘3</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="feature" aria-labelledby="setup">
-    <div class="wrap split">
-      <div class="copy">
-        <p class="eyebrow">Setup</p>
-        <h2 id="setup">One permission, and it shows you where.</h2>
-        <p>App Management lets an open account show its logo in the Dock. Setup tests it for real and opens the right page in System Settings. The app needs nothing else, and it has no account of its own.</p>
-      </div>
-      <div class="shot">
-        <img src="/setup.png" width="1100" height="750" loading="lazy" alt="Setup's permission step: a copy of the System Settings switch to turn on, with three short steps.">
-      </div>
-    </div>
-  </section>
-
-  <section class="how" aria-labelledby="how">
+  <section class="faq" aria-labelledby="faq">
     <div class="wrap">
-      <p class="eyebrow">How it works</p>
-      <h2 id="how">Your own copy of Claude for each account.</h2>
-      <div class="steps">
-        <div class="step"><b>1</b><h3>Separate data</h3><p>Each account keeps its chats, settings and sign-in in its own folder, <code>Claude-&lt;name&gt;</code>.</p></div>
-        <div class="step"><b>2</b><h3>Its own icon</h3><p>Each runs from a copy of Claude.app with its badge. The copies are APFS clones and take almost no space.</p></div>
-        <div class="step"><b>3</b><h3>Claude untouched</h3><p>The Claude in Applications is never changed, and updates reach every account.</p></div>
-      </div>
+      <h2 id="faq">Questions</h2>
+      <details>
+        <summary>Can I use two Claude accounts at the same time on a Mac?</summary>
+        <p>Not in Claude Desktop alone, which signs in to one account at a time. This app gives each account its own copy of Claude Desktop, so a personal account and a work account can both be open.</p>
+      </details>
+      <details>
+        <summary>Does it change Claude Desktop?</summary>
+        <p>No. Each extra account runs from its own APFS clone of Claude, which takes almost no disk space and picks up Claude's updates.</p>
+      </details>
+      <details>
+        <summary>Where are each account's chats and settings kept?</summary>
+        <p>In a folder of its own, <code>~/Library/Application Support/Claude-&lt;name&gt;</code>. Personal keeps Claude's usual folder, so you stay signed in.</p>
+      </details>
+      <details>
+        <summary>Why does it ask for App Management?</summary>
+        <p>So the logo can show on an account's Dock icon while it's open. Everything else works without it.</p>
+      </details>
+      <details>
+        <summary>Is it free?</summary>
+        <p>Yes. It's free and open source under the MIT licence.</p>
+      </details>
+      <details>
+        <summary>Is it made by Anthropic?</summary>
+        <p>No. It's an independent project. Claude is a trademark of Anthropic, PBC.</p>
+      </details>
     </div>
   </section>
 
   <section class="close" aria-labelledby="get">
     <div class="wrap">
-      <img class="icon" src="/icon-512.png" width="128" height="128" alt="">
-      <h2 id="get">Get Accounts for Claude Desktop.</h2>
-      <p>Free for macOS 14 and later. You'll also need Claude Desktop.</p>
+      <img src="/icon-512.png" alt="" width="96" height="96">
+      <h2 id="get">Get it for your Mac</h2>
       <div class="actions">
-        <a class="btn btn-primary" href="https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
-          Download for Mac
-        </a>
-        <a class="btn btn-quiet" href="https://claude.ai/download">Get Claude Desktop</a>
+        <a class="btn btn-dark" href="https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest">Download for Mac</a>
+        <a class="btn btn-light" href="https://github.com/luigiplr/accounts-for-claude-desktop">View the source</a>
       </div>
     </div>
   </section>
@@ -290,9 +374,41 @@
 
 <footer>
   <div class="wrap">
-    <span>MIT licence · Made by <a href="https://github.com/luigiplr">Luigi Poole</a></span>
-    <span>Not made by or affiliated with Anthropic. Claude is a trademark of Anthropic, PBC.</span>
+    <span>© 2026 <a href="https://github.com/luigiplr">Luigi Poole</a> · MIT licence</span>
+    <span>Not affiliated with Anthropic.</span>
   </div>
 </footer>
+
+<dialog id="ai" aria-labelledby="ai-title">
+  <div class="dlg">
+    <h2 id="ai-title">Set up with AI</h2>
+    <p>Paste this into Claude Code, or any agent that can use your terminal.</p>
+    <div class="prompt" id="ai-prompt">Set up Accounts for Claude Desktop on my Mac. Instructions: https://accounts-for-claude-desktop.client-factory-poc.workers.dev/llms.txt
+
+Install it, open it, then ask me which Claude accounts I want and each one's company website, and help me add them.</div>
+    <div class="actions">
+      <button class="btn btn-light" type="button" id="ai-close">Close</button>
+      <button class="btn btn-dark" type="button" id="ai-copy">Copy prompt</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const dlg = document.getElementById("ai");
+  document.getElementById("ai-open").addEventListener("click", () => dlg.showModal());
+  document.getElementById("ai-close").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  const copy = document.getElementById("ai-copy");
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById("ai-prompt").textContent);
+      copy.textContent = "Copied";
+    } catch {
+      getSelection().selectAllChildren(document.getElementById("ai-prompt"));
+      copy.textContent = "Press ⌘C to copy";
+    }
+    setTimeout(() => { copy.textContent = "Copy prompt"; }, 2200);
+  });
+</script>
 </body>
 </html>

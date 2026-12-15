@@ -106,7 +106,7 @@ struct MainView: View {
                     .padding(.vertical, 2)
                 }
                 .scrollIndicators(.never)
-                .frame(maxHeight: 214)
+                .frame(maxHeight: 186)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 18)
 
