@@ -86,7 +86,7 @@ struct MainView: View {
                 HeroStack(icons: SampleIcons.plain.reversed())
             } else {
                 // Other apps on this Mac sit behind the accounts, plain.
-                HeroStack(icons: model.accounts.map(\.icon),
+                HeroStack(icons: heroIcons,
                           behind: Provider.all.filter { $0.isInstalled && !model.providersInUse.contains($0) }.map(\.icon))
             }
             HStack(spacing: 7) {
@@ -102,6 +102,17 @@ struct MainView: View {
             .animation(.snappy, value: openCount)
             Spacer()
         }
+    }
+
+    /// Up to three accounts for the front of the stack, taking turns between apps
+    /// so the mix shows; the last one sits in the middle.
+    private var heroIcons: [NSImage] {
+        var queues = model.providersInUse.map { p in model.accounts.filter { $0.provider == p } }
+        var picked: [Account] = []
+        while picked.count < 3, queues.contains(where: { !$0.isEmpty }) {
+            for i in queues.indices where !queues[i].isEmpty && picked.count < 3 { picked.append(queues[i].removeFirst()) }
+        }
+        return picked.reversed().map(\.icon)
     }
 
     private var heroStatus: String {
