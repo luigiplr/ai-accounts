@@ -13,7 +13,7 @@ mkdir -p screenshots "$DEMO/Library/Preferences"
 srcs=$(ls Sources/*.swift | grep -v '/App.swift$')
 swiftc -O -target "$(uname -m)-apple-macos14.0" -o "$DEMO/demo" $srcs scripts/demo/main.swift
 CFFIXED_USER_HOME="$DEMO" "$DEMO/demo" "$DEMO/fieldwork.png" "$DEMO"
-for f in "$DEMO"/icon-*.png "$DEMO"/logo-*.png; do sips -Z 128 "$f" --out site/public/ >/dev/null; done
+for n in personal northwind lumen; do sips -Z 160 "$DEMO/icon-$n.png" --out "site/public/dock-$n.png" >/dev/null; done
 
 cat > "$DEMO/winid.swift" <<'SWIFT'
 import CoreGraphics
