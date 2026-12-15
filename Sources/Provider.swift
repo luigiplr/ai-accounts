@@ -27,7 +27,7 @@ struct Provider: Identifiable, Hashable {
     }
 
     /// Every provider, in the order they're shown and stacked in the Dock.
-    static let all: [Provider] = [.claude, .chatgpt, .kimi, .cursor]
+    static let all: [Provider] = [.claude, .chatgpt, .kimi, .cursor, .devin]
 
     static func == (a: Provider, b: Provider) -> Bool { a.id == b.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
