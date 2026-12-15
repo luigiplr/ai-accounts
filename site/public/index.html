@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Accounts for Claude Desktop: use several Claude accounts at once on a Mac</title>
-<meta name="description" content="Run personal, work and client Claude accounts side by side on your Mac. Each gets its own Claude Desktop, sign-in and logo. Free and open source.">
+<title>Accounts for Claude Desktop: personal and work Claude accounts on one Mac</title>
+<meta name="description" content="Use your personal and work Claude accounts on the same Mac, both signed in and open at once. Free and open source.">
 <link rel="canonical" href="https://accounts-for-claude-desktop.client-factory-poc.workers.dev/">
 <meta name="theme-color" content="#fbfaf8">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Accounts for Claude Desktop">
 <meta property="og:title" content="Accounts for Claude Desktop">
-<meta property="og:description" content="Every Claude account open at once on your Mac. Free and open source.">
+<meta property="og:description" content="Your personal and work Claude accounts, both open on the same Mac. Free and open source.">
 <meta property="og:url" content="https://accounts-for-claude-desktop.client-factory-poc.workers.dev/">
 <meta property="og:image" content="https://accounts-for-claude-desktop.client-factory-poc.workers.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Accounts for Claude Desktop">
-<meta name="twitter:description" content="Every Claude account open at once on your Mac. Free and open source.">
+<meta name="twitter:description" content="Your personal and work Claude accounts, both open on the same Mac. Free and open source.">
 <meta name="twitter:image" content="https://accounts-for-claude-desktop.client-factory-poc.workers.dev/og.png">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/icon-512.png">
@@ -146,6 +146,51 @@
   .cell:hover .demo .shot { transform: scale(1.025); }
   .cell.wide { grid-column: 1 / -1; border-right: 0; }
 
+  /* The Dock scene: real badged icons, the stack fanning out like the Dock's own. */
+  .demo.desk { height: 420px; align-items: end; padding-bottom: 26px; background:
+      radial-gradient(60% 80% at 15% 100%, rgba(240, 138, 93, .55), transparent 70%),
+      radial-gradient(55% 80% at 90% 10%, rgba(108, 116, 238, .5), transparent 70%),
+      radial-gradient(40% 60% at 60% 0%, rgba(255, 178, 107, .45), transparent 70%),
+      linear-gradient(160deg, #f3e9f1, #e6e4f6); }
+  .dockbar { display: flex; align-items: flex-end; gap: 12px; padding: 9px 12px 11px; border-radius: 22px;
+    background: rgba(255, 255, 255, .42); border: 1px solid rgba(255, 255, 255, .65);
+    backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow: 0 18px 40px -16px rgba(42, 29, 77, .4); }
+  .dockbar .tile { width: 62px; height: 62px; position: relative; display: grid; place-items: center; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .dockbar .tile > img { width: 100%; height: 100%; filter: drop-shadow(0 3px 5px rgba(0,0,0,.18)); }
+  .dockbar .tile > svg { width: 82%; height: 82%; }
+  .dockbar .other { border-radius: 15px; background: rgba(255, 255, 255, .55); width: 54px; height: 54px; margin: 4px; }
+  .dockbar .acct i { position: absolute; bottom: -8px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #2b2540; }
+  .dockbar .acct:hover { transform: translateY(-6px) scale(1.08); }
+  .dockbar .acct::before { content: attr(data-name); position: absolute; bottom: calc(100% + 14px); left: 50%; transform: translateX(-50%) translateY(4px); white-space: nowrap;
+    font-size: 12.5px; font-weight: 500; color: #1d1a26; background: rgba(255, 255, 255, .92); padding: 4px 10px; border-radius: 7px; box-shadow: 0 4px 14px rgba(0,0,0,.12); opacity: 0; transition: opacity .15s, transform .15s; pointer-events: none; }
+  .dockbar .acct:hover::before { opacity: 1; transform: translateX(-50%); }
+  .dockbar .sep { width: 1px; height: 52px; margin: 0 2px 5px; background: rgba(29, 26, 38, .22); }
+  .dockbar .stack > img { opacity: 1; }
+  .fan { position: absolute; left: 0; bottom: 0; width: 62px; height: 62px; pointer-events: none; }
+  .fan .item { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; white-space: nowrap;
+    transform-origin: 100% 100%; opacity: 0; transform: translate(0, 0) rotate(0) scale(.6);
+    animation: fan 4.8s cubic-bezier(.2,.8,.2,1) infinite; animation-delay: calc(var(--n) * 30ms); }
+  .fan .item img { width: 48px; height: 48px; flex: none; filter: drop-shadow(0 3px 6px rgba(0,0,0,.2)); }
+  .fan .item b { font-size: 12.5px; font-weight: 500; color: #1d1a26; background: rgba(255, 255, 255, .9); padding: 5px 12px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  .fan .finder em { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .7); color: #4a4555; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+  .fan .finder em svg { width: 26px; height: 26px; }
+  /* Each item rises a step higher, curving a little to the right and turning a touch clockwise. */
+  @keyframes fan {
+    0%, 8% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.6); }
+    22%, 74% { opacity: 1; transform: translate(calc(var(--n) * var(--n) * 2.2px + 5px), calc(var(--n) * -58px - 4px)) rotate(calc(var(--n) * 1.6deg)) scale(1); }
+    88%, 100% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.6); }
+  }
+  .cell.wide:hover .fan .item { animation-play-state: paused; }
+  @media (max-width: 760px) {
+    .demo.desk { height: 330px; }
+    .dockbar { gap: 7px; padding: 7px 8px 9px; transform: scale(.78); transform-origin: 50% 100%; }
+    .dockbar .other:nth-child(2) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fan .item { opacity: 1; transform: translate(calc(var(--n) * var(--n) * 2.2px + 5px), calc(var(--n) * -58px - 4px)) rotate(calc(var(--n) * 1.6deg)); }
+  }
+
   /* FAQ */
   .faq { padding: 24px 0 96px; }
   h2 { font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 26px; text-align: center; }
@@ -166,14 +211,10 @@
   footer a { text-decoration: none; }
   footer a:hover { text-decoration: underline; }
 
-  /* Set up with AI */
-  dialog { border: 0; padding: 0; border-radius: 18px; width: min(560px, 100% - 32px); box-shadow: 0 40px 100px rgba(23, 20, 31, 0.35); color: var(--ink); }
-  dialog::backdrop { background: rgba(23, 20, 31, 0.35); backdrop-filter: blur(4px); }
-  .dlg { padding: 24px; }
-  .dlg h2 { font-size: 22px; text-align: left; margin: 0 0 6px; }
-  .dlg > p { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
-  .prompt { background: #f5f3f8; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; font: 13.5px/1.55 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; max-height: 260px; overflow: auto; }
-  .dlg .actions { justify-content: flex-end; margin-top: 16px; }
+  .toast { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); z-index: 30; transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+    background: var(--ink); color: #fff; font-size: 14.5px; font-weight: 550; padding: 12px 18px 12px 40px; border-radius: 12px; box-shadow: 0 14px 40px rgba(23, 20, 31, .3); transition: opacity .2s, transform .25s cubic-bezier(.2,.8,.2,1); }
+  .toast::before { content: ""; position: absolute; left: 15px; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 50%; background: var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
   @media (max-width: 760px) {
     .grid { grid-template-columns: 1fr; }
@@ -205,8 +246,8 @@
   <section class="hero" aria-labelledby="title">
     <div class="wrap enter">
       <a class="tag" href="https://github.com/luigiplr/accounts-for-claude-desktop"><b>Open source</b> Free for Mac</a>
-      <h1 id="title">Every Claude account, open at once</h1>
-      <p class="lede">Personal, work and each client get their own Claude Desktop, with its own sign-in and the company's logo on the icon.</p>
+      <h1 id="title">Your personal and work Claude, on the same Mac</h1>
+      <p class="lede">Claude Desktop signs in to one account at a time. This gives each of your accounts its own Claude, signed in and open side by side, with the company's logo on its icon.</p>
       <div>
         <div class="actions">
           <a class="btn btn-dark" href="https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest">
@@ -247,7 +288,27 @@
         <p>With several open, a small picker asks which one a sign-in is for.</p>
       </div>
       <div class="cell wide">
-        <div class="demo"><img class="shot" src="/card-dock.png" width="472" height="175" loading="lazy" alt="The Dock options: account icons pinned in the Dock, and a stack by Downloads fanned out with each account's name."></div>
+        <div class="demo desk" aria-hidden="true">
+          <div class="dockbar">
+            <span class="tile other"></span>
+            <span class="tile other"></span>
+            <span class="tile acct" data-name="Claude Personal"><img src="/dock-personal.png" alt=""><i></i></span>
+            <span class="tile acct" data-name="Claude Northwind"><img src="/dock-northwind.png" alt=""><i></i></span>
+            <span class="tile acct" data-name="Claude Lumen Studio"><img src="/dock-lumen.png" alt=""></span>
+            <span class="sep"></span>
+            <span class="tile folder"><svg viewBox="0 0 64 52"><path d="M4 8a5 5 0 0 1 5-5h15l6 6h25a5 5 0 0 1 5 5v31a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#5aa7f5"/><path d="M4 16h56v29a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#79bbfa"/><circle cx="32" cy="32" r="10" fill="none" stroke="#3f8ae0" stroke-width="2.5"/><path d="M32 26v11m-4.5-4.5L32 37l4.5-4.5" fill="none" stroke="#3f8ae0" stroke-width="2.5" stroke-linecap="round"/></svg></span>
+            <span class="tile stack">
+              <img src="/dock-lumen.png" alt="">
+              <span class="fan">
+                <span class="item" style="--n:1"><b>Claude Lumen Studio.app</b><img src="/dock-lumen.png" alt=""></span>
+                <span class="item" style="--n:2"><b>Claude Northwind.app</b><img src="/dock-northwind.png" alt=""></span>
+                <span class="item" style="--n:3"><b>Claude Personal.app</b><img src="/dock-personal.png" alt=""></span>
+                <span class="item finder" style="--n:4"><b>Open in Finder</b><em><svg viewBox="0 0 24 24"><path d="M14 5l7 6-7 6v-4c-5 0-8 1.5-10 5 1-5 3.5-9 10-10z" fill="currentColor"/></svg></em></span>
+              </span>
+            </span>
+            <span class="tile trash"><svg viewBox="0 0 48 56"><path d="M8 14h32l-3 36a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4z" fill="#e7e9ee" stroke="#c4c8d0" stroke-width="1.5"/><path d="M5 12h38" stroke="#b9bec8" stroke-width="3" stroke-linecap="round"/><path d="M18 21v26m6-26v26m6-26v26" stroke="#c4c8d0" stroke-width="1.6"/></svg></span>
+          </div>
+        </div>
         <h3>Your Dock, your way.</h3>
         <p>Pin every account, or keep them in a stack by Downloads that fans out like any other.</p>
       </div>
@@ -299,35 +360,26 @@
   </div>
 </footer>
 
-<dialog id="ai" aria-labelledby="ai-title">
-  <div class="dlg">
-    <h2 id="ai-title">Set up with AI</h2>
-    <p>Paste this into Claude Code, or any agent that can use your terminal.</p>
-    <div class="prompt" id="ai-prompt">Set up Accounts for Claude Desktop on my Mac. Instructions: https://accounts-for-claude-desktop.client-factory-poc.workers.dev/llms.txt
-
-Install it, open it, then ask me which Claude accounts I want and each one's company website, and help me add them.</div>
-    <div class="actions">
-      <button class="btn btn-light" type="button" id="ai-close">Close</button>
-      <button class="btn btn-dark" type="button" id="ai-copy">Copy prompt</button>
-    </div>
-  </div>
-</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-  const dlg = document.getElementById("ai");
-  document.getElementById("ai-open").addEventListener("click", () => dlg.showModal());
-  document.getElementById("ai-close").addEventListener("click", () => dlg.close());
-  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
-  const copy = document.getElementById("ai-copy");
-  copy.addEventListener("click", async () => {
+  // Set up with AI: copies a prompt for Claude Code (or any agent with a terminal).
+  const prompt = "Set up Accounts for Claude Desktop on my Mac. Instructions: https://accounts-for-claude-desktop.client-factory-poc.workers.dev/llms.txt\n\nInstall it, open it, then ask me which Claude accounts I want and each one's company website, and help me add them.";
+  const toast = document.getElementById("toast");
+  let hide;
+  function say(text) {
+    toast.textContent = text;
+    toast.classList.add("on");
+    clearTimeout(hide);
+    hide = setTimeout(() => toast.classList.remove("on"), 3200);
+  }
+  document.getElementById("ai-open").addEventListener("click", async () => {
     try {
-      await navigator.clipboard.writeText(document.getElementById("ai-prompt").textContent);
-      copy.textContent = "Copied";
+      await navigator.clipboard.writeText(prompt);
+      say("Prompt copied. Paste it into Claude Code.");
     } catch {
-      getSelection().selectAllChildren(document.getElementById("ai-prompt"));
-      copy.textContent = "Press ⌘C to copy";
+      say("Couldn't copy. The prompt is in llms.txt.");
     }
-    setTimeout(() => { copy.textContent = "Copy prompt"; }, 2200);
   });
 </script>
 </body>

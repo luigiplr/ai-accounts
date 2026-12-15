@@ -180,11 +180,14 @@ struct LogoSheet: View {
                         .foregroundStyle(.white.opacity(0.8))
                     } action: { chooseFile() }
                 }
-                .padding(.vertical, 3)
-                .padding(.horizontal, 2)
+                // Room for the selected tile's check, which sits over its corner.
+                .padding(.top, 9)
+                .padding(.bottom, 4)
+                .padding(.horizontal, 9)
                 .animation(.snappy(duration: 0.25), value: found.count)
             }
             .scrollIndicators(.never)
+            .padding(.horizontal, -9)
         }
     }
 
@@ -247,11 +250,14 @@ struct LogoSheet: View {
                 }
                 .overlay(alignment: .topTrailing) {
                     if selected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 15))
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(Theme.plum, .white)
-                            .offset(x: 5, y: -5)
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 8.5, weight: .heavy))
+                            .foregroundStyle(.white)
+                            .frame(width: 19, height: 19)
+                            .background(Circle().fill(Theme.plum))
+                            .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                            .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+                            .offset(x: 7, y: -7)
                             .transition(.scale.combined(with: .opacity))
                     }
                 }
