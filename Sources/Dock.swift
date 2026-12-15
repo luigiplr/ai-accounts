@@ -83,6 +83,52 @@ enum Dock {
 
     /// Adds each folder that isn't there yet on the right, as a stack sorted by
     /// name, like Downloads.
+    /// One entry by Downloads per app: a stack of its folder when it has more than one
+    /// account, or just that account's launcher when it has one, since a stack of a
+    /// single item is only a detour. Moves an app from one form to the other as its
+    /// accounts change. Changes nothing (and doesn't restart the Dock) when all is in place.
+    static func placeStacks(_ groups: [(folder: URL, launchers: [URL])]) {
+        let all = tiles(others)
+        var list = all
+        for group in groups {
+            let mine = Set([group.folder.path] + group.launchers.map(\.path))
+            let want = group.launchers.count == 1 ? group.launchers[0] : group.folder
+            let at = list.firstIndex { mine.contains(path(of: $0) ?? "") }
+            list.removeAll { mine.contains(path(of: $0) ?? "") }
+            let tile: [String: Any] = group.launchers.count == 1
+                ? ["tile-type": "file-tile", "tile-data": ["file-data": fileData(want)]]
+                : ["tile-type": "directory-tile",
+                   "tile-data": ["file-data": fileData(want), "arrangement": 1, "displayas": 0, "showas": 0] as [String: Any]]
+            list.insert(tile, at: min(at ?? list.endIndex, list.endIndex))
+        }
+        guard list.map(path) != all.map(path) || zip(list, all).contains(where: { ($0["tile-type"] as? String) != ($1["tile-type"] as? String) }) else { return }
+        set(others, list)
+        restart()
+    }
+
+    /// Takes the apps' entries by Downloads away, in either form.
+    static func removeStacks(_ groups: [(folder: URL, launchers: [URL])]) {
+        let gone = Set(groups.flatMap { [$0.folder.path] + $0.launchers.map(\.path) })
+        let list = tiles(others)
+        let kept = list.filter { !gone.contains(path(of: $0) ?? "") }
+        guard kept.count != list.count else { return }
+        set(others, kept)
+        restart()
+    }
+
+    /// True when any tile by Downloads points at one of `paths`.
+    static func anyOthers(at paths: Set<String>) -> Bool {
+        tiles(others).contains { paths.contains(path(of: $0) ?? "") }
+    }
+
+    /// True when every app has its entry by Downloads, as a stack or a single launcher.
+    static func hasStacks(_ groups: [(folder: URL, launchers: [URL])]) -> Bool {
+        let present = Set(tiles(others).compactMap(path))
+        return !groups.isEmpty && groups.allSatisfy { g in
+            present.contains((g.launchers.count == 1 ? g.launchers[0] : g.folder).path)
+        }
+    }
+
     static func addFolders(_ urls: [URL]) {
         var list = tiles(others)
         let present = Set(list.compactMap(path))

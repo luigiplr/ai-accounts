@@ -83,6 +83,7 @@ final class Model: ObservableObject {
             self.error = error.localizedDescription
         }
         refreshRunning()
+        syncStacks()
         refreshDock()
         Router.claim()
     }
@@ -185,8 +186,21 @@ final class Model: ObservableObject {
 
     private func refreshDock() {
         inDock = Dock.hasApps(accounts.map(\.launcher))
-        let folders = providersInUse.map(Paths.folder)
-        folderInDock = !folders.isEmpty && folders.allSatisfy(Dock.hasFolder)
+        folderInDock = Dock.hasStacks(stackGroups)
+    }
+
+    /// Each app with accounts: its launcher folder and its launchers.
+    var stackGroups: [(folder: URL, launchers: [URL])] {
+        providersInUse.map { p in (Paths.folder(p), accounts.filter { $0.provider == p }.map(\.launcher)) }
+    }
+
+    /// Keeps the entries by Downloads in step with the accounts (a stack or a single
+    /// launcher per app), when they're in use at all.
+    private func syncStacks() {
+        let groups = stackGroups
+        let present = Set(groups.flatMap { [$0.folder] + $0.launchers }.map(\.path))
+        guard Dock.anyOthers(at: present) else { return }
+        Dock.placeStacks(groups)
     }
 
     func isRunning(_ account: Account) -> Bool { running[account.dataKey] != nil }
@@ -298,7 +312,7 @@ final class Model: ObservableObject {
         let stacks = folderInDock
         scan()
         if inDock { Dock.pin(accounts.map(\.launcher)) }
-        if stacks { Dock.addFolders(providersInUse.map(Paths.folder)) }
+        if stacks { Dock.placeStacks(stackGroups) }
         refreshDock()
         syncLinks()
         return true
@@ -369,6 +383,7 @@ final class Model: ObservableObject {
             try? FileManager.default.removeItem(at: folder)
         }
         scan()
+        syncStacks()
         refreshDock()
         syncLinks()
     }
@@ -405,8 +420,7 @@ final class Model: ObservableObject {
 
     /// A stack by Downloads for each provider that has accounts.
     func setFolderInDock(_ on: Bool) {
-        let folders = providersInUse.map(Paths.folder)
-        on ? Dock.addFolders(folders) : Dock.removeFolders(folders)
+        on ? Dock.placeStacks(stackGroups) : Dock.removeStacks(stackGroups)
         refreshDock()
     }
 }

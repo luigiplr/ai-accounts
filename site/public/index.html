@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AI Accounts: run multiple Claude, ChatGPT and Kimi accounts on one Mac</title>
-<meta name="description" content="Use your personal and work Claude, ChatGPT and Kimi accounts side by side on one Mac, each with its own sign-in and Dock icon. Free and open source.">
+<title>AI Accounts: run multiple Claude, ChatGPT, Kimi and Mistral Vibe accounts on one Mac</title>
+<meta name="description" content="Use your personal and work Claude, ChatGPT, Kimi and Mistral Vibe accounts side by side on one Mac, each with its own sign-in and Dock icon. Free and open source.">
 <link rel="canonical" href="https://aiaccounts.app/">
 <meta name="theme-color" content="#fbfaf8">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="AI Accounts">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="AI Accounts: every AI account, side by side">
-<meta property="og:description" content="Your personal and work Claude, ChatGPT and Kimi accounts, open side by side on one Mac.">
+<meta property="og:description" content="Your personal and work Claude, ChatGPT, Kimi and Mistral Vibe accounts, open side by side on one Mac.">
 <meta property="og:url" content="https://aiaccounts.app/">
 <meta property="og:image" content="https://aiaccounts.app/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -21,7 +21,7 @@
 <meta property="og:image:alt" content="AI Accounts' window listing Claude and ChatGPT accounts, each with its company's logo on the app icon.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AI Accounts: every AI account, side by side">
-<meta name="twitter:description" content="Your personal and work Claude, ChatGPT and Kimi accounts, open side by side on one Mac.">
+<meta name="twitter:description" content="Your personal and work Claude, ChatGPT, Kimi and Mistral Vibe accounts, open side by side on one Mac.">
 <meta name="twitter:image" content="https://aiaccounts.app/og.jpg">
 <meta name="twitter:image:alt" content="AI Accounts' window listing Claude and ChatGPT accounts, each with its company's logo on the app icon.">
 <link rel="icon" type="image/png" href="/favicon.png">
@@ -37,7 +37,7 @@
       "@id": "https://aiaccounts.app/#app",
       "name": "AI Accounts",
       "alternateName": "aiaccounts.app",
-      "description": "A Mac app that runs several accounts of Claude, ChatGPT and Kimi side by side, each with its own sign-in, data and badged Dock icon.",
+      "description": "A Mac app that runs several accounts of Claude, ChatGPT, Kimi and Mistral Vibe side by side, each with its own sign-in, data and badged Dock icon.",
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Account manager",
       "operatingSystem": "macOS 14 or later",
@@ -55,7 +55,7 @@
       "image": "https://aiaccounts.app/og.jpg",
       "screenshot": "https://aiaccounts.app/hero.jpg",
       "featureList": [
-        "Several Claude, ChatGPT and Kimi accounts open at once",
+        "Several Claude, ChatGPT, Kimi and Mistral Vibe accounts open at once",
         "A separate sign-in and data folder per account",
         "The company's logo as a badge on each account's app icon",
         "Sign-in links routed to the right account",
@@ -105,7 +105,7 @@
           "name": "Which apps does it work with?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Claude, ChatGPT and Kimi, using their Mac apps. Each app has to be installed; more are added when their accounts can be kept truly separate."
+            "text": "Claude, ChatGPT, Kimi and Mistral Vibe, using their Mac apps. Each app has to be installed; more are added when their accounts can be kept truly separate."
           }
         },
         {
@@ -134,10 +134,10 @@
         },
         {
           "@type": "Question",
-          "name": "Is it made by Anthropic, OpenAI or Moonshot AI?",
+          "name": "Is it made by Anthropic, OpenAI, Moonshot AI or Mistral AI?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. It's an independent project. Claude is a trademark of Anthropic, PBC; ChatGPT of OpenAI; Kimi of Moonshot AI."
+            "text": "No. It's an independent project. Claude is a trademark of Anthropic, PBC; ChatGPT of OpenAI; Kimi of Moonshot AI; Vibe of Mistral AI."
           }
         }
       ]
@@ -293,7 +293,7 @@
 
   /* Supported apps */
   .apps { padding: 8px 0 88px; }
-  .app-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .app-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .app-card { display: grid; color: inherit; text-decoration: none; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
     padding: 16px 20px 16px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); transition: transform .2s ease, box-shadow .2s ease; }
   .app-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -14px rgba(42, 29, 77, .3); }
@@ -363,7 +363,7 @@
     <div class="wrap enter">
       <a class="tag" href="https://github.com/luigiplr/ai-accounts"><b>Open source</b> Free for Mac</a>
       <h1 id="title">Your personal and work AI accounts, on the same Mac</h1>
-      <p class="lede">Claude, ChatGPT and Kimi sign in to one account at a time. AI Accounts gives each of your accounts its own copy of the app, signed in and open side by side, with the company's logo on its icon.</p>
+      <p class="lede">Claude, ChatGPT, Kimi and Mistral Vibe sign in to one account at a time. AI Accounts gives each of your accounts its own copy of the app, signed in and open side by side, with the company's logo on its icon.</p>
       <div>
         <div class="actions">
           <a class="btn btn-dark" href="/download">
@@ -446,6 +446,11 @@
           <div><h3>ChatGPT</h3><p>OpenAI</p></div>
           <span class="get">Get</span>
         </a>
+        <a class="app-card" href="https://mistral.ai/products/vibe" aria-label="Get Vibe">
+          <img class="icon" src="app-mistral.png" alt="" width="56" height="56" loading="lazy">
+          <div><h3>Vibe</h3><p>Mistral AI</p></div>
+          <span class="get">Get</span>
+        </a>
       </div>
     </div>
   </section>
@@ -463,7 +468,7 @@
       </details>
       <details>
         <summary>Which apps does it work with?</summary>
-        <p>Claude, ChatGPT and Kimi, using their Mac apps. Each app has to be installed; more are added when their accounts can be kept truly separate.</p>
+        <p>Claude, ChatGPT, Kimi and Mistral Vibe, using their Mac apps. Each app has to be installed; more are added when their accounts can be kept truly separate.</p>
       </details>
       <details>
         <summary>Does it change the apps themselves?</summary>
@@ -478,8 +483,8 @@
         <p>Yes. It's free and open source under the MIT licence.</p>
       </details>
       <details>
-        <summary>Is it made by Anthropic, OpenAI or Moonshot AI?</summary>
-        <p>No. It's an independent project. Claude is a trademark of Anthropic, PBC; ChatGPT of OpenAI; Kimi of Moonshot AI.</p>
+        <summary>Is it made by Anthropic, OpenAI, Moonshot AI or Mistral AI?</summary>
+        <p>No. It's an independent project. Claude is a trademark of Anthropic, PBC; ChatGPT of OpenAI; Kimi of Moonshot AI; Vibe of Mistral AI.</p>
       </details>
     </div>
   </section>
@@ -499,7 +504,7 @@
 <footer>
   <div class="wrap">
     <span>© 2026 <a href="https://github.com/luigiplr">Luigi Poole</a> · MIT licence</span>
-    <span>Not affiliated with Anthropic, OpenAI or Moonshot AI.</span>
+    <span>Not affiliated with Anthropic, OpenAI, Moonshot AI or Mistral AI.</span>
   </div>
 </footer>
 
