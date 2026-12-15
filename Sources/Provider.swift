@@ -46,10 +46,13 @@ struct Provider: Identifiable, Hashable {
     var isAvailable: Bool { separation != nil }
 
     /// The app itself, wherever Launch Services knows it from (usually /Applications),
-    /// never one of this app's own copies.
+    /// never one of this app's own copies. An app of the same name with another bundle
+    /// ID doesn't count: /Applications/ChatGPT.app can be OpenAI's older app.
     var app: URL? {
         let standard = URL(fileURLWithPath: "/Applications/\(name).app")
-        if FileManager.default.fileExists(atPath: standard.path) { return standard }
+        if NSDictionary(contentsOf: standard.appending(path: "Contents/Info.plist"))?["CFBundleIdentifier"] as? String == bundleID {
+            return standard
+        }
         return NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
             .flatMap { $0.path.hasPrefix(Paths.launchers.path + "/") ? nil : $0 }
     }
@@ -98,8 +101,19 @@ struct Separation {
     /// Whether each account runs from its own copy of the app (an APFS clone),
     /// which carries the badge, so the Dock shows it while the account is open.
     var ownCopy = true
+    /// Folders inside the account's data folder that must exist before the app
+    /// starts, because it won't make them itself.
+    var folders: [String] = []
 
     func arguments(_ data: URL) -> [String] { ["\(flag)=\(data.path)"] }
+
+    /// Makes the data folder's `folders`, readable by this user only.
+    func makeFolders(_ data: URL) throws {
+        for folder in folders {
+            try FileManager.default.createDirectory(at: data.appending(path: folder, directoryHint: .isDirectory),
+                                                    withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        }
+    }
 
     /// The data folder a running copy was given, from its arguments; nil when it
     /// runs on the usual one.

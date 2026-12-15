@@ -46,6 +46,10 @@ cat > "$app/Contents/Info.plist" <<EOF
       <key>CFBundleURLName</key><string>Kimi links, passed on to the right account</string>
       <key>CFBundleURLSchemes</key><array><string>kimi</string><string>kimi-work</string></array>
     </dict>
+    <dict>
+      <key>CFBundleURLName</key><string>ChatGPT links, passed on to the right account</string>
+      <key>CFBundleURLSchemes</key><array><string>codex</string></array>
+    </dict>
   </array>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 Luigi Poole. MIT License. Not made by or affiliated with Anthropic.</string>
