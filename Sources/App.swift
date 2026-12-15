@@ -13,7 +13,8 @@ struct AIAccountsApp: App {
         }
         .defaultPosition(.center)
         .windowStyle(.hiddenTitleBar)
-        .windowResizability(.contentSize)
+        .defaultSize(width: 960, height: 740)
+        .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .appInfo) {
@@ -26,10 +27,30 @@ struct AIAccountsApp: App {
                 Button("Setup Assistant…") { onboarded = false }
                     .disabled(!onboarded)
             }
+            CommandGroup(before: .toolbar) {
+                DockOptionsCommand(model: delegate.model, enabled: onboarded)
+            }
             CommandGroup(replacing: .help) {
                 Link("AI Accounts Help", destination: URL(string: "https://github.com/luigiplr/ai-accounts#readme")!)
             }
         }
+    }
+}
+
+/// View → Dock Options…: brings the main window back if it was closed, with the
+/// Dock options open over it.
+private struct DockOptionsCommand: View {
+    @ObservedObject var model: Model
+    let enabled: Bool
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Button("Dock Options…") {
+            model.showingDockOptions = true
+            openWindow(id: "main")
+        }
+        .keyboardShortcut("d", modifiers: [.command, .shift])
+        .disabled(!enabled || !model.hasApp)
     }
 }
 

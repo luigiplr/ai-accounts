@@ -1,5 +1,71 @@
 import SwiftUI
 
+/// The Dock options as a step of their own, after accounts are added (in setup and
+/// the add sheet) or from the main window's Dock button. The pictures show the real
+/// accounts; each switch changes the Dock straight away.
+struct DockStep: View {
+    @EnvironmentObject var model: Model
+    var title = "Add to your Dock?"
+    // For scripts/screenshots.sh, without touching the real Dock:
+    // `-ScreenshotDockOn YES` shows both on; `-ScreenshotDemo YES` plays them switching on.
+    private let still = UserDefaults.standard.bool(forKey: "ScreenshotDockOn")
+    private let demo = UserDefaults.standard.bool(forKey: "ScreenshotDemo")
+    @State private var demoInDock = false
+    @State private var demoFolder = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(.white)
+            Text("Pin each account, or keep them in a stack by Downloads. You can change this any time.")
+                .font(.system(size: 14))
+                .foregroundStyle(.white.opacity(0.65))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 6)
+            DockOptionCards(
+                accounts: model.accounts.isEmpty ? nil : model.accounts,
+                inDock: still ? .constant(true) : demo ? $demoInDock : .init(get: { model.inDock }, set: { model.setInDock($0) }),
+                folder: still ? .constant(true) : demo ? $demoFolder : .init(get: { model.folderInDock }, set: { model.setFolderInDock($0) })
+            )
+            .padding(.top, 20)
+            Text("The Dock reloads for a second when these change.")
+                .font(.system(size: 12))
+                .foregroundStyle(.white.opacity(0.5))
+                .padding(.top, 12)
+        }
+        .task {
+            guard demo else { return }
+            try? await Task.sleep(for: .milliseconds(1200))
+            demoInDock = true
+            try? await Task.sleep(for: .milliseconds(1600))
+            demoFolder = true
+        }
+    }
+}
+
+/// The Dock step on its own, from the main window's Dock button or the View menu.
+struct DockSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            DockStep(title: "Your Dock")
+            HStack {
+                Spacer()
+                Button("Done") { dismiss() }
+                    .buttonStyle(PillButtonStyle(prominent: true, large: true))
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding(.top, 18)
+        }
+        .padding(24)
+        .frame(width: 580)
+        .background(Backdrop())
+        .environment(\.colorScheme, .dark)
+    }
+}
+
 /// The two Dock options as small cards, each with a live miniature of the Dock
 /// showing what the option does: icons hopping into the Dock, or a stack by
 /// Downloads (one per app) that fans out like the real one.

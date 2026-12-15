@@ -31,6 +31,8 @@ final class Model: ObservableObject {
     @Published private(set) var inDock = false
     @Published private(set) var folderInDock = false
     @Published var error: String?
+    /// The Dock options sheet, which the View menu can open too.
+    @Published var showingDockOptions = false
 
     private var observers: [NSObjectProtocol] = []
 
