@@ -67,6 +67,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Updater.shared.check()
+        // Opens roomy the first time; after that macOS keeps whatever size was chosen.
+        DispatchQueue.main.async {
+            guard !UserDefaults.standard.bool(forKey: "sizedWindow"),
+                  let window = NSApp.windows.first(where: { !($0 is NSPanel) && $0.canBecomeMain }) else { return }
+            UserDefaults.standard.set(true, forKey: "sizedWindow")
+            let size = NSSize(width: 960, height: 740)
+            guard let screen = window.screen?.visibleFrame,
+                  window.frame.width < size.width || window.frame.height < size.height else { return }
+            window.setFrame(NSRect(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2,
+                                   width: min(size.width, screen.width), height: min(size.height, screen.height)),
+                            display: true, animate: false)
+        }
         // Links that start the app arrive around now; give them a moment.
         Task {
             try? await Task.sleep(for: .milliseconds(600))

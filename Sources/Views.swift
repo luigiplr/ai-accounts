@@ -16,7 +16,7 @@ struct ContentView: View {
                     .transition(.opacity)
             }
         }
-        .frame(minWidth: 860, idealWidth: 960, minHeight: 600, idealHeight: 740)
+        .frame(minWidth: 860, idealWidth: 960, maxWidth: .infinity, minHeight: 600, idealHeight: 740, maxHeight: .infinity)
         .environment(\.colorScheme, .dark)
         .alert("Something went wrong", isPresented: .init(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK") { model.error = nil }
@@ -192,7 +192,6 @@ struct MainView: View {
         addingFor = provider
         adding = true
     }
-
 }
 
 /// One app's accounts as an inset-grouped list: its name above, then one glass card
