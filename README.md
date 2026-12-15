@@ -39,6 +39,16 @@ Then click **Open** and sign in.
 
 Signing in through the browser (with Google, say) ends with a link (`claude://`, `codex://`, `kimi://`) that hands the login back to the app. When an app has more than one account, every copy is the same app, so macOS can't tell which one the link is for. AI Accounts takes that app's links and passes them on: straight to the account when only one is open, or with a quick "Open link in…" picker when there's more than one, the most recently opened at the top. While an app has just one account, its links go straight to it as usual.
 
+## Reaching your accounts
+
+- **The menu bar.** The two-cards icon lists your accounts by app, with a green dot on the open ones. Click one to open it or bring it forward. While the icon is on, AI Accounts keeps running after you close its window, without a Dock icon.
+- **⌥Space.** A quick switcher: type part of an account's or app's name, then Return. You can change the shortcut in Settings.
+- **The Dock.** Right-click AI Accounts' own Dock icon for the same list.
+- **Shortcuts, Siri and Spotlight.** An Open Account action, and phrases like "Open Northwind in AI Accounts".
+- **At login.** Settings can open AI Accounts at login, and each account's **⋯** menu has **Open at Login**.
+
+Turn the menu bar icon or the shortcut off in Settings (⌘,).
+
 ## First run
 
 Setup takes a minute. It checks that Claude Desktop is installed, asks for one permission, and sets up the Dock.
@@ -65,7 +75,7 @@ Download `ai-accounts-mac.dmg` from the [latest release](https://github.com/luig
 
 **Personal** uses Claude's usual data folder, so if you're signed in already, you stay signed in.
 
-To build it yourself, you need Apple's Command Line Tools (`xcode-select --install`):
+To build it yourself, you need Apple's Command Line Tools (`xcode-select --install`). The Shortcuts actions also need Xcode, for its App Intents metadata step; without it the app builds and works, with no actions in Shortcuts.
 
 ```sh
 git clone https://github.com/luigiplr/ai-accounts
