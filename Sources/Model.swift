@@ -81,12 +81,32 @@ final class Model: ObservableObject {
     private func moveOldLaunchers() {
         let fm = FileManager.default
         let old = Paths.oldLaunchers, new = Paths.launchers
-        guard fm.fileExists(atPath: old.path), !fm.fileExists(atPath: new.path) else { return }
-        let inUse = NSWorkspace.shared.runningApplications.contains { $0.bundleURL?.path.hasPrefix(old.path + "/") == true }
-        guard !inUse else { return }
+        guard fm.fileExists(atPath: old.path) else { return }
         do {
-            try fm.moveItem(at: old, to: new)
-            Dock.repath(from: old, to: new)
+            try fm.createDirectory(at: new, withIntermediateDirectories: true)
+            var moves: [(from: URL, to: URL)] = []
+            // The launchers are scripts that exit straight away, so they always move.
+            for item in try fm.contentsOfDirectory(at: old, includingPropertiesForKeys: nil) where item.lastPathComponent != ".instances" {
+                let target = new.appending(path: item.lastPathComponent)
+                guard !fm.fileExists(atPath: target.path) else { continue }
+                try fm.moveItem(at: item, to: target)
+                moves.append((item, target))
+            }
+            if Dock.hasFolder(old) { moves.append((old, new)) }
+            Dock.repath(moves)
+            // The copies of each app wait while one of them is running, and move (or,
+            // if new ones exist already, go) the next time this app opens.
+            let oldCopies = old.appending(path: ".instances", directoryHint: .isDirectory)
+            if fm.fileExists(atPath: oldCopies.path) {
+                let inUse = NSWorkspace.shared.runningApplications.contains { $0.bundleURL?.path.hasPrefix(oldCopies.path + "/") == true }
+                if !inUse {
+                    if fm.fileExists(atPath: Paths.instances.path) { try fm.removeItem(at: oldCopies) }
+                    else { try fm.moveItem(at: oldCopies, to: Paths.instances) }
+                }
+            }
+            if (try? fm.contentsOfDirectory(atPath: old.path))?.filter({ $0 != ".DS_Store" }).isEmpty == true {
+                try fm.removeItem(at: old)
+            }
         } catch {
             self.error = error.localizedDescription
         }
