@@ -40,6 +40,10 @@ cat > "$app/Contents/Info.plist" <<EOF
       <key>CFBundleURLName</key><string>Claude links, passed on to the right account</string>
       <key>CFBundleURLSchemes</key><array><string>claude</string><string>msauth.com.anthropic.claudefordesktop</string></array>
     </dict>
+    <dict>
+      <key>CFBundleURLName</key><string>Kimi links, passed on to the right account</string>
+      <key>CFBundleURLSchemes</key><array><string>kimi</string><string>kimi-work</string></array>
+    </dict>
   </array>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 Luigi Poole. MIT License. Not made by or affiliated with Anthropic.</string>
