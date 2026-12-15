@@ -87,7 +87,7 @@ struct MainView: View {
             } else {
                 // Other apps on this Mac sit behind the accounts, plain.
                 HeroStack(icons: heroIcons,
-                          behind: Provider.all.filter { $0.isInstalled && !model.providersInUse.contains($0) }.map(\.icon))
+                          behind: Provider.all.filter { $0.isAvailable && !model.providersInUse.contains($0) }.map(\.icon))
             }
             HStack(spacing: 7) {
                 StatusDot(on: openCount > 0)
