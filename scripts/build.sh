@@ -1,0 +1,40 @@
+#!/bin/sh
+# Build "Accounts for Claude Desktop.app" (universal, ad-hoc signed) into build/.
+# Needs only Apple's Command Line Tools: xcode-select --install
+# Signing with the Developer ID and notarizing happen on release (see README, Releasing).
+set -eu
+cd "$(dirname "$0")/.."
+version=$(cat VERSION)
+name="Accounts for Claude Desktop"
+app="build/$name.app"
+rm -rf build && mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" build/obj
+
+for arch in arm64 x86_64; do
+  swiftc -O -parse-as-library -target "$arch-apple-macos14.0" -o "build/obj/app-$arch" Sources/*.swift
+done
+lipo -create build/obj/app-arm64 build/obj/app-x86_64 -output "$app/Contents/MacOS/AccountsForClaude"
+
+cp assets/AppIcon.icns "$app/Contents/Resources/"
+
+cat > "$app/Contents/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>com.ailio.accounts-for-claude-desktop</string>
+  <key>CFBundleName</key><string>$name</string>
+  <key>CFBundleDisplayName</key><string>$name</string>
+  <key>CFBundleExecutable</key><string>AccountsForClaude</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>$version</string>
+  <key>CFBundleVersion</key><string>$version</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+  <key>NSHumanReadableCopyright</key><string>© Ailio Technologies Inc. MIT License. Not made by or affiliated with Anthropic.</string>
+</dict>
+</plist>
+EOF
+
+codesign --force --deep --sign - "$app"
+echo "built $app ($version)"

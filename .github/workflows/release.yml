@@ -1,0 +1,43 @@
+name: Release
+
+# Builds the unsigned app for a v* tag. Signing happens on the Ailio cluster, not here: infra's
+# docs/agents/accounts-for-claude-desktop-release.md (host/accounts-for-claude-desktop-notarize). The cluster's webhook sees the same tag push, waits for the
+# asset below, signs and notarizes the app with the Developer ID, publishes accounts-for-claude-desktop-mac.zip and SHA256SUMS.txt, removes
+# the unsigned asset, and moves the Homebrew cask. This workflow holds no secret.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: The tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          v=$(cat VERSION)
+          [ "${GITHUB_REF_NAME}" = "v$v" ] || { echo "tag ${GITHUB_REF_NAME} but VERSION is $v" >&2; exit 1; }
+      - name: Build
+        run: sh scripts/build.sh
+      - name: Package
+        run: tar -czf accounts-for-claude-desktop-mac-unsigned.app.tar.gz -C build "Accounts for Claude Desktop.app"
+      - name: Upload to the release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --title "Accounts for Claude Desktop ${GITHUB_REF_NAME#v}" --notes "See the README for what's new. The notarized app (accounts-for-claude-desktop-mac.zip) appears here once the cluster has signed it."
+          gh release upload "$GITHUB_REF_NAME" accounts-for-claude-desktop-mac-unsigned.app.tar.gz --clobber
+      - name: Keep the build (not a tag)
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: accounts-for-claude-desktop-mac-unsigned
+          path: accounts-for-claude-desktop-mac-unsigned.app.tar.gz

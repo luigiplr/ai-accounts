@@ -1,0 +1,107 @@
+import AppKit
+import ImageIO
+import UniformTypeIdentifiers
+
+/// Draws Claude's own icon (read from the installed app, never shipped with this
+/// one) with an account's logo as a rounded badge in the bottom-right corner.
+enum BadgeIcon {
+    static let canvas: CGFloat = 1024
+    private static let badge: CGFloat = 430
+    private static let margin: CGFloat = 60
+
+    static func claudeIcon() -> NSImage {
+        guard let app = Paths.claudeApp else { return NSImage(named: NSImage.applicationIconName)! }
+        return NSWorkspace.shared.icon(forFile: app.path)
+    }
+
+    static func render(logo: NSImage?) -> CGImage? {
+        let size = Int(canvas)
+        guard let ctx = CGContext(
+            data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        let gc = NSGraphicsContext(cgContext: ctx, flipped: false)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = gc
+        claudeIcon().draw(in: NSRect(x: 0, y: 0, width: canvas, height: canvas))
+        if let logo { drawBadge(logo) }
+        NSGraphicsContext.restoreGraphicsState()
+        return ctx.makeImage()
+    }
+
+    private static func drawBadge(_ logo: NSImage) {
+        let rect = NSRect(x: canvas - margin - badge, y: margin, width: badge, height: badge)
+        let shape = NSBezierPath(roundedRect: rect, xRadius: badge * 0.225, yRadius: badge * 0.225)
+
+        NSGraphicsContext.saveGraphicsState()
+        let shadow = NSShadow()
+        shadow.shadowOffset = NSSize(width: 0, height: -8)
+        shadow.shadowBlurRadius = 24
+        shadow.shadowColor = NSColor(white: 0, alpha: 0.35)
+        shadow.set()
+        NSColor.white.setFill()
+        shape.fill()
+        NSGraphicsContext.restoreGraphicsState()
+
+        NSGraphicsContext.saveGraphicsState()
+        shape.addClip()
+        // A logo that's already a filled square (most app-style favicons) fills
+        // the badge. Anything with transparent corners or another shape sits on
+        // white with some room around it.
+        if isFullBleedSquare(logo) {
+            logo.draw(in: rect)
+        } else {
+            let inset = rect.insetBy(dx: badge * 0.14, dy: badge * 0.14)
+            logo.draw(in: aspectFit(logo.size, in: inset))
+        }
+        NSGraphicsContext.restoreGraphicsState()
+    }
+
+    private static func aspectFit(_ size: NSSize, in rect: NSRect) -> NSRect {
+        guard size.width > 0, size.height > 0 else { return rect }
+        let scale = min(rect.width / size.width, rect.height / size.height)
+        let w = size.width * scale, h = size.height * scale
+        return NSRect(x: rect.midX - w / 2, y: rect.midY - h / 2, width: w, height: h)
+    }
+
+    private static func isFullBleedSquare(_ image: NSImage) -> Bool {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              abs(cg.width - cg.height) <= max(cg.width, cg.height) / 50,
+              let rep = Optional(NSBitmapImageRep(cgImage: cg)) else { return false }
+        // Sample just inside each edge's midpoint: a rounded square is opaque there.
+        let w = rep.pixelsWide, h = rep.pixelsHigh, i = max(1, w / 40)
+        let points = [(w / 2, i), (w / 2, h - 1 - i), (i, h / 2), (w - 1 - i, h / 2)]
+        return points.allSatisfy { (rep.colorAt(x: $0.0, y: $0.1)?.alphaComponent ?? 0) > 0.95 }
+    }
+
+    /// Writes a multi-size .icns with ImageIO.
+    static func writeICNS(_ image: CGImage, to url: URL) throws {
+        let sizes = [16, 32, 64, 128, 256, 512, 1024]
+        guard let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.icns.identifier as CFString, sizes.count, nil)
+        else { throw CocoaError(.fileWriteUnknown) }
+        for s in sizes {
+            guard let scaled = scale(image, to: s) else { continue }
+            CGImageDestinationAddImage(dest, scaled, nil)
+        }
+        guard CGImageDestinationFinalize(dest) else { throw CocoaError(.fileWriteUnknown) }
+    }
+
+    static func writePNG(_ image: NSImage, to url: URL) throws {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let data = NSBitmapImageRep(cgImage: cg).representation(using: .png, properties: [:])
+        else { throw CocoaError(.fileWriteUnknown) }
+        try data.write(to: url)
+    }
+
+    private static func scale(_ image: CGImage, to size: Int) -> CGImage? {
+        guard let ctx = CGContext(
+            data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: size, height: size))
+        return ctx.makeImage()
+    }
+}
