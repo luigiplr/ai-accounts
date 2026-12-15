@@ -13,6 +13,7 @@ struct OnboardingView: View {
     @State private var dockFolder = true
     @State private var adding = false
     @State private var countBeforeAdding = 0
+    @State private var addingFor: Provider?
 
     private let pages = 4
 
@@ -43,7 +44,7 @@ struct OnboardingView: View {
         }
         .sheet(isPresented: $adding, onDismiss: {
             if model.accounts.count > countBeforeAdding { finish() }
-        }) { LogoSheet(account: nil) }
+        }) { LogoSheet(account: nil, provider: addingFor) }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             // Back from System Settings: check again.
             if page == 1, appManagement == .blocked { recheck() }
@@ -57,7 +58,7 @@ struct OnboardingView: View {
         case 0: HeroStack(icons: [NSApp.applicationIconImage], size: 170)
         case 1: PermissionHero(allowed: appManagement == .allowed)
         case 2: Orb(symbol: "dock.rectangle", tint: Color(red: 0.45, green: 0.50, blue: 0.95))
-        default: HeroStack(icons: model.accounts.map(\.icon), size: 140, trailingPlus: true)
+        default: HeroStack(icons: SampleIcons.work.reversed(), size: 140, trailingPlus: true)
         }
     }
 
@@ -80,15 +81,17 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 0) {
             title("One permission")
             subtitle("App Management lets an open account show its logo in the Dock.")
-            if !model.claudeInstalled {
+            if !model.hasApp {
                 HStack(spacing: 10) {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.clay)
-                    Text("Claude Desktop isn't installed.")
+                    Text("No apps to set up yet.")
                         .font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white)
                     Spacer()
-                    Link("Get Claude", destination: URL(string: "https://claude.ai/download")!)
-                        .buttonStyle(PillButtonStyle())
-                    Button("Check") { model.load(); if model.claudeInstalled { recheck() } }
+                    ForEach(Provider.all.filter { $0.isAvailable && $0.download != nil }) { provider in
+                        Link("Get \(provider.name)", destination: provider.download!)
+                            .buttonStyle(PillButtonStyle())
+                    }
+                    Button("Check") { model.load(); if model.hasApp { recheck() } }
                         .buttonStyle(PillButtonStyle())
                 }
                 .padding(12)
@@ -106,10 +109,10 @@ struct OnboardingView: View {
                 .padding(.top, 14)
                 .transition(.opacity)
             }
-            note("It only changes this app's own copies of your apps.")
+            note("It only changes the copies this app makes.")
         }
         .animation(.snappy, value: appManagement)
-        .onAppear { if appManagement == .unknown, model.claudeInstalled { recheck() } }
+        .onAppear { if appManagement == .unknown, model.hasApp { recheck() } }
     }
 
     private func step(_ n: Int, _ text: String) -> some View {
@@ -129,28 +132,46 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 0) {
             title("Your Dock")
             subtitle("You can change these any time.")
-            DockOptionCards(icons: model.accounts.map(\.icon), names: model.accounts.map(\.name), inDock: $dockApps, folder: $dockFolder)
+            DockOptionCards(accounts: nil, inDock: $dockApps, folder: $dockFolder)
             .padding(.top, 26)
             note("The Dock reloads for a second when these change.")
         }
     }
 
+    /// True once there's an account besides the Personal ones.
+    private var hasAdded: Bool { model.accounts.contains { !$0.isPersonal } }
+
     private var firstAccount: some View {
-        let ready = model.accounts.count > 1
-        return VStack(alignment: .leading, spacing: 0) {
-            title(ready ? "You're all set" : "Add your first account")
-            subtitle(ready
+        VStack(alignment: .leading, spacing: 0) {
+            title(hasAdded ? "You're all set" : "Add your first account")
+            subtitle(hasAdded
                      ? "Your accounts are ready. Add more any time."
-                     : "Personal is the Claude you're signed in to now. Add one for work or a client.")
-            Button {
-                countBeforeAdding = model.accounts.count
-                adding = true
-            } label: {
-                Label(ready ? "Add Another" : "Add Account", systemImage: "plus")
+                     : "Personal is the sign-in you use now. Add one for work or a client.")
+            // Only what works: each app that has accounts or can have them.
+            VStack(spacing: 8) {
+                ForEach(model.ready) { provider in
+                    ProviderRow(provider: provider, accounts: model.accounts.filter { $0.provider == provider }) {
+                        add(for: provider)
+                    }
+                }
             }
-            .buttonStyle(PillButtonStyle(prominent: !ready, large: true))
-            .padding(.top, 28)
+            .padding(.top, 22)
+            Button { add(for: nil) } label: {
+                Label(hasAdded ? "Add Another" : "Add Account", systemImage: "plus")
+            }
+            .buttonStyle(PillButtonStyle(prominent: !hasAdded, large: true))
+            .disabled(!model.hasApp)
+            .padding(.top, 18)
+            ForEach(Provider.all.filter { !$0.isAvailable }) { provider in
+                note((provider.unavailableReason ?? "").replacingOccurrences(of: ".", with: "") + ", so it can't be added.")
+            }
         }
+    }
+
+    private func add(for provider: Provider?) {
+        countBeforeAdding = model.accounts.count
+        addingFor = provider
+        adding = true
     }
 
     // MARK: Footer
@@ -176,9 +197,9 @@ struct OnboardingView: View {
                     .buttonStyle(PillButtonStyle(large: true))
             }
             Button(primaryTitle, action: next)
-                .buttonStyle(PillButtonStyle(prominent: !(page == 3 && model.accounts.count <= 1), large: true))
+                .buttonStyle(PillButtonStyle(prominent: !(page == 3 && !hasAdded), large: true))
                 .keyboardShortcut(.defaultAction)
-                .disabled(page == 1 && (!model.claudeInstalled || appManagement == .checking))
+                .disabled(page == 1 && (!model.hasApp || appManagement == .checking))
         }
     }
 
@@ -187,7 +208,7 @@ struct OnboardingView: View {
         case 0: "Get Started"
         case 1: appManagement == .blocked ? "Open Settings" : appManagement == .checking ? "Checking…" : "Continue"
         case 2: "Continue"
-        default: model.accounts.count > 1 ? "Done" : "Skip for Now"
+        default: hasAdded ? "Done" : "Skip for Now"
         }
     }
 
@@ -295,5 +316,58 @@ struct OnboardingView: View {
         }
         .padding(12)
         .glass()
+    }
+}
+
+/// One app on the last setup step, with its accounts' own icons overlapping and
+/// how many there are, or a small Add when it has none yet.
+private struct ProviderRow: View {
+    let provider: Provider
+    let accounts: [Account]
+    let add: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(nsImage: provider.icon)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 30, height: 30)
+            Text(provider.name)
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(.white)
+            Spacer(minLength: 8)
+            if accounts.isEmpty {
+                Button("Add", action: add)
+                    .buttonStyle(PillButtonStyle())
+            } else {
+                HStack(spacing: -8) {
+                    ForEach(Array(accounts.prefix(4).enumerated()), id: \.offset) { i, account in
+                        Image(nsImage: account.icon)
+                            .resizable()
+                            .interpolation(.high)
+                            .frame(width: 26, height: 26)
+                            .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+                            .zIndex(Double(-i))
+                    }
+                    if accounts.count > 4 {
+                        Text("+\(accounts.count - 4)")
+                            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .frame(width: 26, height: 26)
+                            .background(Circle().fill(.white.opacity(0.18)))
+                            .padding(.leading, 12)
+                    }
+                }
+                Text(accounts.count == 1 ? "1 account" : "\(accounts.count) accounts")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .monospacedDigit()
+                    .padding(.leading, 4)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .glass(radius: 12)
+        .accessibilityElement(children: .combine)
     }
 }

@@ -2,17 +2,32 @@ import AppKit
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Draws Claude's own icon (read from the installed app, never shipped with this
-/// one) with an account's logo as a rounded badge in the bottom-right corner.
+/// Draws a provider's own icon (read from the installed app, never shipped with
+/// this one) with an account's logo as a rounded badge in the bottom-right corner.
 enum BadgeIcon {
     static let canvas: CGFloat = 1024
 
-    static func claudeIcon() -> NSImage {
-        guard let app = Paths.claudeApp else { return NSImage(named: NSImage.applicationIconName)! }
-        return NSWorkspace.shared.icon(forFile: app.path)
+    static func render(logo: NSImage?, provider: Provider = .claude) -> CGImage? {
+        render(logo: logo, base: provider.icon)
     }
 
-    static func render(logo: NSImage?) -> CGImage? {
+    /// A clean app-shaped tile, for an app that isn't installed: no logo, no letter.
+    static let neutralTile: NSImage = NSImage(size: NSSize(width: 1024, height: 1024), flipped: false) { _ in
+        let shape = NSBezierPath(roundedRect: body, xRadius: body.width * 0.225, yRadius: body.width * 0.225)
+        NSGradient(starting: NSColor(white: 0.97, alpha: 1), ending: NSColor(white: 0.80, alpha: 1))?.draw(in: shape, angle: -90)
+        // A soft sheen across the top, like glass, so it reads as an app and not a hole.
+        NSGraphicsContext.saveGraphicsState()
+        shape.addClip()
+        NSColor(white: 1, alpha: 0.45).setFill()
+        NSBezierPath(ovalIn: NSRect(x: body.minX - 120, y: body.midY + 40, width: body.width + 240, height: body.height)).fill()
+        NSGraphicsContext.restoreGraphicsState()
+        NSColor(white: 0, alpha: 0.08).setStroke()
+        shape.lineWidth = 6
+        shape.stroke()
+        return true
+    }
+
+    static func render(logo: NSImage?, base: NSImage) -> CGImage? {
         let size = Int(canvas)
         guard let ctx = CGContext(
             data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
@@ -22,7 +37,7 @@ enum BadgeIcon {
         let gc = NSGraphicsContext(cgContext: ctx, flipped: false)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = gc
-        claudeIcon().draw(in: NSRect(x: 0, y: 0, width: canvas, height: canvas))
+        base.draw(in: NSRect(x: 0, y: 0, width: canvas, height: canvas))
         if let logo { drawBadge(logo) }
         NSGraphicsContext.restoreGraphicsState()
         return ctx.makeImage()
@@ -113,33 +128,34 @@ enum BadgeIcon {
     }
 }
 
-/// A logo made from an account's initials, for accounts without one.
-enum Monogram {
-    static let colors: [NSColor] = [
-        NSColor(srgbRed: 0.36, green: 0.42, blue: 0.86, alpha: 1), // indigo
-        NSColor(srgbRed: 0.20, green: 0.62, blue: 0.55, alpha: 1), // teal
-        NSColor(srgbRed: 0.85, green: 0.47, blue: 0.34, alpha: 1), // clay
-        NSColor(srgbRed: 0.55, green: 0.36, blue: 0.80, alpha: 1), // violet
-        NSColor(srgbRed: 0.16, green: 0.17, blue: 0.22, alpha: 1), // ink
-    ]
+/// The apps' own icons wearing made-up badges, for places that stand for "your
+/// accounts" in general rather than real ones: setup's heroes and Dock previews,
+/// and an empty main window. An installed provider shows its real icon; one that
+/// isn't installed shows the neutral tile, never a stand-in logo.
+enum SampleIcons {
+    /// One per provider: wearing a work badge, plain, and wearing a home badge.
+    static let work = make(symbol: 1)
+    static let plain = Provider.all.map(base)
+    static let home = make(symbol: 0)
 
-    static func initials(_ name: String) -> String {
-        let words = name.split { !$0.isLetter && !$0.isNumber }
-        let letters = words.prefix(2).compactMap(\.first)
-        return String(letters).uppercased()
+    /// A stack's worth for one provider, with names, for the Dock previews.
+    static func stack(_ provider: Provider) -> (icons: [NSImage], names: [String]) {
+        let i = Provider.all.firstIndex(of: provider) ?? 0
+        return ([work[i], home[i]], ["\(provider.name) Work", "\(provider.name) Personal"])
     }
 
-    static func image(_ name: String, color: NSColor) -> NSImage {
-        let text = initials(name).isEmpty ? "?" : initials(name)
-        return NSImage(size: NSSize(width: 512, height: 512), flipped: false) { r in
-            let top = color.blended(withFraction: 0.18, of: .white) ?? color
-            NSGradient(starting: top, ending: color)?.draw(in: r, angle: -90)
-            let font = NSFont.systemFont(ofSize: text.count > 1 ? 210 : 260, weight: .semibold)
-            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white]
-            let size = (text as NSString).size(withAttributes: attrs)
-            (text as NSString).draw(at: NSPoint(x: r.midX - size.width / 2, y: r.midY - size.height / 2 + font.descender / 2),
-                                    withAttributes: attrs)
-            return true
+    /// Pinned in the Dock: each provider's Work, then each one's Personal.
+    static var pinned: [NSImage] { work + home }
+
+    private static func base(_ provider: Provider) -> NSImage {
+        provider.isInstalled ? provider.icon : BadgeIcon.neutralTile
+    }
+
+    private static func make(symbol: Int) -> [NSImage] {
+        let logo = Placeholder.symbol(symbol).image(name: "")
+        return Provider.all.map { provider in
+            BadgeIcon.render(logo: logo, base: base(provider)).map { NSImage(cgImage: $0, size: NSSize(width: 256, height: 256)) }
+                ?? base(provider)
         }
     }
 }

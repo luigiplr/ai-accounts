@@ -29,7 +29,7 @@ swiftc -O -o "$DEMO/winid" "$DEMO/winid.swift"
 
 shot() { # shot <name> <smallest|-> <args...>: launch, then capture its window with ScreenCaptureKit
   out=$1; pick=$2; shift 2
-  CFFIXED_USER_HOME="$DEMO" "$APP" "$@" >/dev/null 2>&1 &
+  CFFIXED_USER_HOME="$DEMO" "$APP" -ApplePersistenceIgnoreState YES "$@" >/dev/null 2>&1 &
   pid=$!
   sleep 3.5 # let the window settle and its entrance animations finish
   if "$DEMO/record" $pid 0 "screenshots/$out.png" "$pick" && [ -s "screenshots/$out.png" ]; then
@@ -53,7 +53,7 @@ shot add-account smallest -onboarded YES -ScreenshotAddSheet YES -ScreenshotName
 swiftc -O -o "$DEMO/gif" scripts/demo/gif.swift
 mkdir -p "$DEMO/frames"
 sleep 1 # the last screenshot's copy of the app is still quitting
-CFFIXED_USER_HOME="$DEMO" "$APP" -onboarded YES -ScreenshotDemo YES >/dev/null 2>&1 &
+CFFIXED_USER_HOME="$DEMO" "$APP" -ApplePersistenceIgnoreState YES -onboarded YES -ScreenshotDemo YES >/dev/null 2>&1 &
 pid=$!
 sleep 1
 "$DEMO/record" $pid 5.6 "$DEMO/frames"
@@ -64,7 +64,7 @@ wait $pid 2>/dev/null || true
 
 # demo.mp4 for the landing page: the same demo as a 2x, 60 fps H.264 video.
 swiftc -O -o "$DEMO/record-video" scripts/demo/record-video.swift
-CFFIXED_USER_HOME="$DEMO" "$APP" -onboarded YES -ScreenshotDemo YES >/dev/null 2>&1 &
+CFFIXED_USER_HOME="$DEMO" "$APP" -ApplePersistenceIgnoreState YES -onboarded YES -ScreenshotDemo YES >/dev/null 2>&1 &
 pid=$!
 "$DEMO/record-video" $pid 6 site/public/demo.mp4
 kill $pid 2>/dev/null || true

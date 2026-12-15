@@ -54,9 +54,11 @@ let fieldwork = mark { r in
 }
 
 let out = CommandLine.arguments[1]
-try Launcher.write(name: Launcher.personalName, logo: nil)
-try Launcher.write(name: "Northwind", logo: northwind)
-try Launcher.write(name: "Lumen Studio", logo: lumen)
+try Launcher.write(name: Launcher.personalName, provider: .claude, logo: nil)
+try Launcher.write(name: "Northwind", provider: .claude, logo: northwind)
+try Launcher.write(name: "Lumen Studio", provider: .claude, logo: lumen)
+// Kimi's accounts get a stack of their own, when Kimi is installed.
+if Provider.kimi.isInstalled { try Launcher.write(name: "Northwind", provider: .kimi, logo: northwind) }
 // Fieldwork's mark is what the add sheet shows.
 try BadgeIcon.writePNG(fieldwork, to: URL(fileURLWithPath: out))
 

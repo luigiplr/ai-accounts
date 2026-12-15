@@ -1,19 +1,17 @@
 import AppKit
 
-/// Where Claude Desktop lives and where the launchers and their data go.
+/// Where the launchers go.
+///
+/// ~/Applications/AI Accounts holds a folder per provider (Claude, ChatGPT…), so
+/// each can be its own stack in the Dock, and the hidden copies of the apps in
+/// .instances.
 enum Paths {
-    static let claudeBundleID = "com.anthropic.claudefordesktop"
-    static let launcherIDPrefix = "local.claude-launcher."
-
     static var home: URL { FileManager.default.homeDirectoryForCurrentUser }
 
-    /// Claude Desktop, wherever Launch Services knows it from (usually /Applications).
-    static var claudeApp: URL? {
-        let standard = URL(fileURLWithPath: "/Applications/Claude.app")
-        if FileManager.default.fileExists(atPath: standard.path) { return standard }
-        return NSWorkspace.shared.urlForApplication(withBundleIdentifier: claudeBundleID)
-            .flatMap { $0.path.contains("/AI Accounts/.instances/") ? nil : $0 }
-    }
+    /// True for a demo in a throwaway home folder (scripts/screenshots.sh). The
+    /// Dock and link handlers belong to the Mac's user, not the home folder, so a
+    /// demo leaves them alone.
+    static let isThrowawayHome = ProcessInfo.processInfo.environment["CFFIXED_USER_HOME"] != nil
 
     /// Where launchers lived before the app was renamed AI Accounts.
     static var oldLaunchers: URL { home.appending(path: "Applications/Claude Accounts", directoryHint: .isDirectory) }
@@ -21,20 +19,17 @@ enum Paths {
     static var launchers: URL { home.appending(path: "Applications/AI Accounts", directoryHint: .isDirectory) }
     static var instances: URL { launchers.appending(path: ".instances", directoryHint: .isDirectory) }
 
-    static func launcher(named name: String) -> URL {
-        launchers.appending(path: "Claude \(name).app", directoryHint: .isDirectory)
+    /// One provider's launchers: the folder its Dock stack shows.
+    static func folder(_ provider: Provider) -> URL {
+        launchers.appending(path: provider.name, directoryHint: .isDirectory)
     }
 
-    static func clone(named name: String) -> URL {
-        instances.appending(path: "Claude \(name).app", directoryHint: .isDirectory)
+    static func launcher(named name: String, provider: Provider) -> URL {
+        folder(provider).appending(path: "\(provider.name) \(name).app", directoryHint: .isDirectory)
     }
 
-    /// Each extra account's data folder, next to Claude's own.
-    static func data(named name: String) -> URL {
-        home.appending(path: "Library/Application Support/Claude-\(name)", directoryHint: .isDirectory)
-    }
-
-    static var personalData: URL {
-        home.appending(path: "Library/Application Support/Claude", directoryHint: .isDirectory)
+    /// An account's own copy of its app, which wears the account's badge.
+    static func clone(named name: String, provider: Provider) -> URL {
+        instances.appending(path: "\(provider.name) \(name).app", directoryHint: .isDirectory)
     }
 }

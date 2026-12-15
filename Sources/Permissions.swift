@@ -3,7 +3,7 @@ import Combine
 
 /// macOS's App Management permission (Privacy & Security → App Management) guards
 /// changes to other developers' apps. Setting the badge on an account's copy of
-/// Claude.app is such a change. There's no API to read the setting, so this tries
+/// an app (Claude.app, say) is such a change. There's no API to read the setting, so this tries
 /// the real thing on a throwaway clone and reports whether the badge stuck.
 enum AppManagement {
     enum State: Equatable { case unknown, checking, allowed, blocked }
@@ -11,14 +11,14 @@ enum AppManagement {
     static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles")!
 
     static func check() async -> State {
-        guard let claude = Paths.claudeApp else { return .unknown }
+        guard let app = Provider.all.first(where: { $0.separation?.ownCopy == true && $0.isInstalled })?.app else { return .unknown }
         let probe = Paths.instances.appending(path: ".probe-\(UUID().uuidString).app", directoryHint: .isDirectory)
         let fm = FileManager.default
         // copyItem clones on APFS, so this is quick and takes no real space.
         let copied = await Task.detached(priority: .userInitiated) { () -> Bool in
             do {
                 try fm.createDirectory(at: Paths.instances, withIntermediateDirectories: true)
-                try fm.copyItem(at: claude, to: probe)
+                try fm.copyItem(at: app, to: probe)
                 return true
             } catch { return false }
         }.value
@@ -33,52 +33,34 @@ enum AppManagement {
     }
 }
 
-/// The permission step's hero: Claude's icon, with an account badge popping on
-/// and off until the permission is given, then staying on.
+/// The permission step's hero: the apps' icons in a stack, with account badges
+/// popping on and off until the permission is given, then staying on.
 struct PermissionHero: View {
     let allowed: Bool
     @State private var showBadge = false
-    @State private var plain: NSImage?
-    @State private var badged: NSImage?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let timer = Timer.publish(every: 1.6, on: .main, in: .common).autoconnect()
+    private let timer = Timer.publish(every: 1.8, on: .main, in: .common).autoconnect()
 
     var body: some View {
         ZStack {
             Circle()
-                .fill(RadialGradient(colors: [Theme.teal.opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: 190))
+                .fill(RadialGradient(colors: [Theme.teal.opacity(0.4), .clear], center: .center, startRadius: 0, endRadius: 190))
                 .frame(width: 320, height: 320)
                 .blur(radius: 20)
-            ZStack {
-                if let plain { Image(nsImage: plain).resizable() }
-                if let badged {
-                    Image(nsImage: badged).resizable()
-                        .opacity(showBadge ? 1 : 0)
-                        .scaleEffect(showBadge ? 1 : 0.97)
-                }
-            }
-            .frame(width: 180, height: 180)
-            .shadow(color: .black.opacity(0.35), radius: 20, y: 12)
-            .animation(.spring(response: 0.45, dampingFraction: 0.6), value: showBadge)
-
+            HeroStack(icons: SampleIcons.plain.reversed(), size: 150, alternate: SampleIcons.work.reversed(), showAlternate: showBadge)
             if allowed {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 34))
                     .symbolRenderingMode(.palette)
                     .foregroundStyle(.white, Theme.teal)
                     .shadow(color: Theme.teal.opacity(0.7), radius: 10)
-                    .offset(x: -70, y: -70)
+                    .offset(x: -95, y: -85)
                     .transition(.scale.combined(with: .opacity))
             }
         }
         .frame(width: 340, height: 340)
         .animation(.spring(response: 0.4, dampingFraction: 0.6), value: allowed)
-        .onAppear {
-            if let p = BadgeIcon.render(logo: nil) { plain = NSImage(cgImage: p, size: NSSize(width: 180, height: 180)) }
-            let logo = Monogram.image("Work", color: Monogram.colors[0])
-            if let b = BadgeIcon.render(logo: logo) { badged = NSImage(cgImage: b, size: NSSize(width: 180, height: 180)) }
-            showBadge = allowed || reduceMotion
-        }
+        .onAppear { showBadge = allowed || reduceMotion }
         .onChange(of: allowed) { _, now in if now { showBadge = true } }
         .onReceive(timer) { _ in
             guard !allowed, !reduceMotion else { return }
