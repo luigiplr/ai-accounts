@@ -65,6 +65,7 @@ struct MainView: View {
         }
         .animation(.snappy(duration: 0.35), value: model.showingDockOptions)
         .sheet(isPresented: $adding) { LogoSheet(account: nil, provider: addingFor) }
+        .onReceive(NotificationCenter.default.publisher(for: .addAccount)) { _ in addingFor = nil; adding = true }
         .sheet(item: $editing) { LogoSheet(account: $0) }
         .onAppear {
             if let name = UserDefaults.standard.string(forKey: "ScreenshotEdit") {
@@ -347,6 +348,7 @@ struct AccountRow: View {
             .help(running ? "Bring \(account.provider.name) \(account.title) forward" : "Open \(account.provider.name) \(account.title)")
             Menu {
                 Button("Edit…", action: edit)
+                OpenAtLoginToggle(account: account)
                 Button("Show Data in Finder") { model.showData(account) }
                 if running {
                     Button("Quit") { model.quit(account) }

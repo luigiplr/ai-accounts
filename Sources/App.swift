@@ -34,6 +34,8 @@ struct AIAccountsApp: App {
                 Link("AI Accounts Help", destination: URL(string: "https://github.com/luigiplr/ai-accounts#readme")!)
             }
         }
+        MenuBarScene(model: delegate.model)
+        Settings { SettingsView() }
     }
 }
 
@@ -67,6 +69,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Updater.shared.check()
+        // The menu bar icon, switcher, Dock menu and Shortcuts (Reach.swift).
+        Reach.start(model: model, background: { [weak self] in self?.runInBackground($0) },
+                    showMain: { [weak self] in self?.linkOnly = false })
+        if LoginItems.launchedAtLogin { runInBackground { await LoginItems.openAccounts(self.model) } }
         // Opens roomy the first time; after that macOS keeps whatever size was chosen.
         DispatchQueue.main.async {
             guard !UserDefaults.standard.bool(forKey: "sizedWindow"),
@@ -87,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] note in
             MainActor.assumeIsolated {
-                guard let self, self.linkOnly, let window = note.object as? NSWindow, !(window is NSPanel) else { return }
+                guard let self, self.linkOnly, let window = note.object as? NSWindow, !(window is NSPanel), window.canBecomeMain else { return }
                 window.orderOut(nil)
             }
         }
@@ -134,18 +140,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         alert.addButton(withTitle: "Cancel")
         alert.buttons[1].hasDestructiveAction = true
         switch alert.runModal() {
-        case .alertFirstButtonReturn: model.uninstall(deleteData: false)
-        case .alertSecondButtonReturn: model.uninstall(deleteData: true)
+        case .alertFirstButtonReturn: LoginItems.setAppOpensAtLogin(false); model.uninstall(deleteData: false)
+        case .alertSecondButtonReturn: LoginItems.setAppOpensAtLogin(false); model.uninstall(deleteData: true)
         default: break
         }
     }
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { !linkOnly }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        !linkOnly && !Reach.staysInBackground
+    }
+
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? { DockMenu.make(model) }
+
+    /// Runs work from a login or a shortcut as a link's is run: without the window
+    /// when it's what started the app.
+    func runInBackground(_ work: @escaping @MainActor () async -> Void) {
+        if launching { linkOnly = true; hideMainWindows() }
+        track(work)
+    }
 
     func applicationDidBecomeActive(_ notification: Notification) { Updater.shared.check() }
 
     private func hideMainWindows() {
-        for window in NSApp.windows where !(window is NSPanel) { window.orderOut(nil) }
+        for window in NSApp.windows where !(window is NSPanel) && window.canBecomeMain { window.orderOut(nil) }
+        Reach.updateDockIcon()
     }
 
     /// Runs a link's work, and quits afterwards if the app started only for links.
@@ -154,7 +172,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task {
             await work()
             busy -= 1
-            if linkOnly, busy == 0 { NSApp.terminate(nil) }
+            // With the menu bar icon on, it stays in the background instead.
+            if linkOnly, busy == 0, !Reach.staysInBackground { NSApp.terminate(nil) }
         }
     }
 }
