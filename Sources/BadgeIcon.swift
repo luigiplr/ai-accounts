@@ -6,8 +6,6 @@ import UniformTypeIdentifiers
 /// one) with an account's logo as a rounded badge in the bottom-right corner.
 enum BadgeIcon {
     static let canvas: CGFloat = 1024
-    private static let badge: CGFloat = 430
-    private static let margin: CGFloat = 60
 
     static func claudeIcon() -> NSImage {
         guard let app = Paths.claudeApp else { return NSImage(named: NSImage.applicationIconName)! }
@@ -30,15 +28,24 @@ enum BadgeIcon {
         return ctx.makeImage()
     }
 
+    /// The icon's rounded square on the 1024 canvas, as macOS app icons draw it.
+    private static let body = NSRect(x: 100, y: 100, width: 824, height: 824)
+
     private static func drawBadge(_ logo: NSImage) {
-        let rect = NSRect(x: canvas - margin - badge, y: margin, width: badge, height: badge)
-        let shape = NSBezierPath(roundedRect: rect, xRadius: badge * 0.225, yRadius: badge * 0.225)
+        // Everything stays inside the icon's own rounded square. An icon that
+        // reaches past it gets put on a grey plate by macOS 26, like an old one.
+        let iconShape = NSBezierPath(roundedRect: body, xRadius: body.width * 0.225, yRadius: body.width * 0.225)
+        let size = body.width * 0.46
+        let inset = body.width * 0.045
+        let rect = NSRect(x: body.maxX - inset - size, y: body.minY + inset, width: size, height: size)
+        let shape = NSBezierPath(roundedRect: rect, xRadius: size * 0.24, yRadius: size * 0.24)
 
         NSGraphicsContext.saveGraphicsState()
+        iconShape.addClip()
         let shadow = NSShadow()
-        shadow.shadowOffset = NSSize(width: 0, height: -8)
-        shadow.shadowBlurRadius = 24
-        shadow.shadowColor = NSColor(white: 0, alpha: 0.35)
+        shadow.shadowOffset = NSSize(width: 0, height: -6)
+        shadow.shadowBlurRadius = 18
+        shadow.shadowColor = NSColor(white: 0, alpha: 0.3)
         shadow.set()
         NSColor.white.setFill()
         shape.fill()
@@ -52,8 +59,8 @@ enum BadgeIcon {
         if isFullBleedSquare(logo) {
             logo.draw(in: rect)
         } else {
-            let inset = rect.insetBy(dx: badge * 0.14, dy: badge * 0.14)
-            logo.draw(in: aspectFit(logo.size, in: inset))
+            let pad = size * 0.14
+            logo.draw(in: aspectFit(logo.size, in: rect.insetBy(dx: pad, dy: pad)))
         }
         NSGraphicsContext.restoreGraphicsState()
     }

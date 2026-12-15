@@ -1,16 +1,16 @@
 name: Release
 
-# Builds the universal app for a v* tag, signs it with a Developer ID, notarizes and staples it,
-# and publishes accounts-for-claude-desktop-mac.zip with SHA256SUMS.txt on the GitHub release.
+# Builds the universal app for a v* tag and publishes it.
 #
-# Repository secrets (Settings → Secrets and variables → Actions):
-#   MACOS_CERTIFICATE_P12          base64 of the "Developer ID Application" certificate and key, exported as .p12
-#   MACOS_CERTIFICATE_PASSWORD     that .p12's password
-#   APPSTORE_CONNECT_KEY_P8        base64 of an App Store Connect API key (.p8), for the notary service
-#   APPSTORE_CONNECT_KEY_ID        its key ID
-#   APPSTORE_CONNECT_ISSUER_ID     its issuer ID
-# Without them (a fork, or before they're set) the workflow still builds, and keeps the ad-hoc signed app as an
-# artifact instead of releasing it.
+# Signing happens one of two ways:
+# - On the Ailio cluster (the default): this workflow uploads the app, ad-hoc signed, to a
+#   draft release as accounts-for-claude-desktop-mac-unsigned.app.tar.gz. The cluster's
+#   accounts-for-claude-desktop-release job signs it with the Developer ID, notarizes and
+#   staples it, publishes accounts-for-claude-desktop-mac.zip with SHA256SUMS.txt, removes the
+#   unsigned asset and takes the release out of draft.
+# - Here, when these repository secrets are set: MACOS_CERTIFICATE_P12 (base64 .p12),
+#   MACOS_CERTIFICATE_PASSWORD, APPSTORE_CONNECT_KEY_P8 (base64 .p8), APPSTORE_CONNECT_KEY_ID,
+#   APPSTORE_CONNECT_ISSUER_ID.
 
 on:
   push:
@@ -92,8 +92,18 @@ jobs:
             || gh release create "$GITHUB_REF_NAME" --title "Accounts for Claude Desktop ${GITHUB_REF_NAME#v}" --generate-notes
           gh release upload "$GITHUB_REF_NAME" "$ZIP" SHA256SUMS.txt --clobber
 
+      - name: Hand the unsigned app to the cluster
+        if: startsWith(github.ref, 'refs/tags/') && steps.secrets.outputs.sign != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -czf accounts-for-claude-desktop-mac-unsigned.app.tar.gz -C build "Accounts for Claude Desktop.app"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --draft --title "Accounts for Claude Desktop ${GITHUB_REF_NAME#v}" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" accounts-for-claude-desktop-mac-unsigned.app.tar.gz --clobber
+
       - name: Keep the build
-        if: ${{ !startsWith(github.ref, 'refs/tags/') || steps.secrets.outputs.sign != 'true' }}
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/upload-artifact@v4
         with:
           name: accounts-for-claude-desktop-mac

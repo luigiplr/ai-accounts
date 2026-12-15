@@ -15,6 +15,9 @@ import CoreServices
 ///   remakes it when Claude.app is newer, and puts the badge back if an update drops it.
 enum Launcher {
     static let personalName = "Personal"
+    /// Bumped when the icon's drawing changes, so launchers get redrawn.
+    /// 2: the badge stays inside the icon's rounded square (macOS 26 plates icons that don't).
+    static let iconVersion = 2
 
     /// Brings a running instance forward by pid. Needs no permissions.
     private static let activate = #"function run(a){ObjC.import("AppKit");$.NSRunningApplication.runningApplicationWithProcessIdentifier(+a[0]).activateWithOptions(3)}"#
@@ -103,6 +106,7 @@ enum Launcher {
         let script = try? String(contentsOf: contents.appending(path: "MacOS/launch"), encoding: .utf8)
         let info = NSDictionary(contentsOf: contents.appending(path: "Info.plist"))
         return script != expected || info?["ClaudeAccountName"] as? String != name
+            || (info?["ClaudeAccountsIconVersion"] as? Int ?? 0) < iconVersion
     }
 
     /// Creates or refreshes a launcher. `logo` nil keeps the one already saved.
@@ -121,7 +125,8 @@ enum Launcher {
         if let logo { try BadgeIcon.writePNG(logo, to: logoURL) }
         let savedLogo = isPersonal ? nil : NSImage(contentsOf: logoURL)
         // A launcher made by hand before this app has an icon but no Logo.png: keep it.
-        if isPersonal || savedLogo != nil || !fm.fileExists(atPath: iconURL.path) {
+        let drawnWith = (NSDictionary(contentsOf: contents.appending(path: "Info.plist"))?["ClaudeAccountsIconVersion"] as? Int) ?? 0
+        if isPersonal || logo != nil || (savedLogo != nil && drawnWith < iconVersion) || !fm.fileExists(atPath: iconURL.path) {
             guard let icon = BadgeIcon.render(logo: savedLogo) else { throw LauncherError.icon }
             try BadgeIcon.writeICNS(icon, to: iconURL)
         }
@@ -137,6 +142,7 @@ enum Launcher {
             "CFBundleVersion": "1",
             "LSUIElement": true,
             "ClaudeAccountName": name,
+            "ClaudeAccountsIconVersion": iconVersion,
         ]
         let plist = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
         try plist.write(to: contents.appending(path: "Info.plist"))
