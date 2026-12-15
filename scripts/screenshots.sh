@@ -45,13 +45,14 @@ shot() { # shot <name> <smallest|-> <args...>: launch, then capture its window w
 swiftc -O -o "$DEMO/record" scripts/demo/record.swift
 shot welcome - -onboarded NO -OnboardingStartPage 0
 shot setup - -onboarded NO -OnboardingStartPage 1 -ScreenshotPermission blocked
-shot accounts - -onboarded YES -ScreenshotDockOn YES
+shot accounts - -onboarded YES
+shot dock - -onboarded YES -ScreenshotDock YES -ScreenshotDockOn YES -ScreenshotFan YES
 shot add-account smallest -onboarded YES -ScreenshotAddSheet YES -ScreenshotName Fieldwork -ScreenshotLogo "$DEMO/fieldwork.png"
 
 # The landing page's hero: the main window, 2x and without its shadow, and the
 # 1200x630 share image made from it.
 sleep 1 # the last screenshot's copy of the app is still quitting
-CFFIXED_USER_HOME="$DEMO" "$APP" -onboarded YES -ScreenshotDockOn YES -ScreenshotFan YES -ApplePersistenceIgnoreState YES >/dev/null 2>&1 &
+CFFIXED_USER_HOME="$DEMO" "$APP" -onboarded YES -ApplePersistenceIgnoreState YES >/dev/null 2>&1 &
 pid=$!
 sleep 3.5
 "$DEMO/record" $pid 0 site/public/hero.png -

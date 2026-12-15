@@ -13,7 +13,7 @@
 ## Facts
 
 - Supported apps: Claude, ChatGPT and Kimi. Each is used only if it's installed.
-- Each extra account keeps its data in a folder of its own beside the app's usual one in ~/Library/Application Support (for example Claude-<name>, Codex-<name>, kimi-desktop-<name>). The "Personal" account uses the app's usual folder, so an existing sign-in carries over.
+- Each extra account keeps its data in a folder of its own beside the app's usual one in ~/Library/Application Support (for example Claude-<name>, Codex-<name>, kimi-desktop-<name>). The first account of each app (called "Personal" until renamed) uses the app's usual folder, so an existing sign-in carries over. Any account can be renamed from its ⋯ menu (Edit…); renaming never moves its data folder, which stays named after the name the account was added with.
 - Each extra account runs from an APFS clone of the app in ~/Applications/AI Accounts/.instances. The app in /Applications is never changed.
 - Launchers live in ~/Applications/AI Accounts/<App>, one folder and one optional Dock stack per app. They work without AI Accounts open.
 - Sign-in links (claude://, codex://, kimi://) go to the open account, or the app asks which account when several are open.
@@ -32,8 +32,8 @@
    mv "AI Accounts.app" /Applications/
    open "/Applications/AI Accounts.app"
    ```
-3. The app opens a short setup: it checks which apps are installed, asks for App Management, and offers to add the accounts to the Dock. Tell the person to follow it.
-4. Ask which accounts they want besides Personal (for example "Work" or a company name), in which apps, and each company's website. In the app they click Add Account, pick the app or apps, type the name, and pick the logo it finds on that website.
+3. The app opens a short setup: it checks which apps are installed, asks for App Management, helps add accounts, and then offers to add them to the Dock. Tell the person to follow it.
+4. Ask which accounts they want besides the first one (for example "Work" or a company name), in which apps, and each company's website. In the app they click Add, pick the app or apps, type the name, and pick the logo it finds on that website. If the first account isn't their personal one, they can rename it with Edit… in its ⋯ menu.
 5. Tell them to click Open on each account and sign in.
 
 Don't edit files inside the apps or their clones, and don't delete an account's data folder unless asked: it holds that account's chats and sign-in.
