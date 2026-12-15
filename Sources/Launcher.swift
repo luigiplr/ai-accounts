@@ -60,10 +60,13 @@ enum Launcher {
     /// The first account's launcher. It runs on the app's usual data folder, so it
     /// passes no flag. With a logo, it runs from its own copy of the app, like the
     /// other accounts, so its Dock tile wears the badge.
+    // Only apps started by launchd (parent pid 1) count: an extra account's helpers,
+    // like Cursor's extension host, also run the app's executable without the
+    // data-folder flag, and would look like the first account being open.
     static func personalScript(_ provider: Provider, app: URL, separation: Separation, badged: Bool = false) -> String {
         // Matches the app or a copy of it, started without the data-folder flag.
         let find = """
-            pid=$(/bin/ps -axo pid=,command= | /usr/bin/grep -E '/Contents/MacOS/\(provider.executable)( |$)' | /usr/bin/grep -v -e '\(separation.flag)' -e grep | /usr/bin/awk '{print $1; exit}')
+            pid=$(/bin/ps -axo pid=,ppid=,command= | /usr/bin/awk '$2 == 1' | /usr/bin/grep -E '/Contents/MacOS/\(provider.executable)( |$)' | /usr/bin/grep -v -e '\(separation.flag)' -e grep | /usr/bin/awk '{print $1; exit}')
             [ -n "$pid" ] && exec /usr/bin/osascript -l JavaScript -e '\(activate)' "$pid"
             """
         guard badged else {

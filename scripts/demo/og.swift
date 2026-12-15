@@ -64,7 +64,7 @@ let headline = NSAttributedString(string: "Every AI account, side by side.", att
     .font: NSFont.systemFont(ofSize: 58, weight: .bold), .foregroundColor: rgb(0x17141F), .kern: -2.2, .paragraphStyle: para])
 headline.draw(with: NSRect(x: left, y: 250, width: 470, height: 200), options: [.usesLineFragmentOrigin])
 
-let sub = NSAttributedString(string: "Personal and work Claude, ChatGPT and Kimi accounts, open at once on your Mac.", attributes: [
+let sub = NSAttributedString(string: "Personal and work Claude, ChatGPT, Cursor, Kimi and more, open at once on your Mac.", attributes: [
     .font: NSFont.systemFont(ofSize: 22, weight: .regular), .foregroundColor: rgb(0x5C5868)])
 sub.draw(with: NSRect(x: left, y: 150, width: 460, height: 90), options: [.usesLineFragmentOrigin])
 

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AI Accounts: run multiple Claude, ChatGPT, Kimi and Mistral Vibe accounts on one Mac</title>
-<meta name="description" content="Use your personal and work Claude, ChatGPT, Kimi and Mistral Vibe accounts side by side on one Mac, each with its own sign-in and Dock icon. Free and open source.">
+<title>AI Accounts: multiple Claude, ChatGPT and Cursor accounts on one Mac</title>
+<meta name="description" content="Use your personal and work Claude, ChatGPT, Cursor, Kimi and other AI accounts side by side on one Mac, each with its own sign-in and Dock icon. Free and open source.">
 <link rel="canonical" href="https://aiaccounts.app/">
 <meta name="theme-color" content="#fbfaf8">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="AI Accounts">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="AI Accounts: every AI account, side by side">
-<meta property="og:description" content="Your personal and work Claude, ChatGPT, Kimi and Mistral Vibe accounts, open side by side on one Mac.">
+<meta property="og:description" content="Your personal and work Claude, ChatGPT, Cursor and Kimi accounts, open side by side on one Mac.">
 <meta property="og:url" content="https://aiaccounts.app/">
 <meta property="og:image" content="https://aiaccounts.app/og.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -21,7 +21,7 @@
 <meta property="og:image:alt" content="AI Accounts' window listing Claude and ChatGPT accounts, each with its company's logo on the app icon.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AI Accounts: every AI account, side by side">
-<meta name="twitter:description" content="Your personal and work Claude, ChatGPT, Kimi and Mistral Vibe accounts, open side by side on one Mac.">
+<meta name="twitter:description" content="Your personal and work Claude, ChatGPT, Cursor and Kimi accounts, open side by side on one Mac.">
 <meta name="twitter:image" content="https://aiaccounts.app/og.jpg">
 <meta name="twitter:image:alt" content="AI Accounts' window listing Claude and ChatGPT accounts, each with its company's logo on the app icon.">
 <link rel="icon" type="image/png" href="/favicon.png">
@@ -37,7 +37,7 @@
       "@id": "https://aiaccounts.app/#app",
       "name": "AI Accounts",
       "alternateName": "aiaccounts.app",
-      "description": "A Mac app that runs several accounts of Claude, ChatGPT, Kimi and Mistral Vibe side by side, each with its own sign-in, data and badged Dock icon.",
+      "description": "A Mac app that runs several accounts of Claude, ChatGPT, Cursor, Kimi and other AI apps side by side, each with its own sign-in, data and badged Dock icon.",
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Account manager",
       "operatingSystem": "macOS 14 or later",
@@ -55,7 +55,7 @@
       "image": "https://aiaccounts.app/og.jpg",
       "screenshot": "https://aiaccounts.app/hero.jpg",
       "featureList": [
-        "Several Claude, ChatGPT, Kimi and Mistral Vibe accounts open at once",
+        "Several Claude, ChatGPT, Cursor and Kimi accounts open at once",
         "A separate sign-in and data folder per account",
         "The company's logo as a badge on each account's app icon",
         "Sign-in links routed to the right account",
@@ -105,7 +105,7 @@
           "name": "Which apps does it work with?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Claude, ChatGPT, Kimi and Mistral Vibe, using their Mac apps. Each app has to be installed; more are added when their accounts can be kept truly separate."
+            "text": "Claude, ChatGPT, Kimi, Mistral Vibe, Cursor, Devin (formerly Windsurf), Qwen and DeepSeek, using their Mac apps, which need to be installed. Gemini, Perplexity and Copilot can't be added, because each keeps one sign-in per Mac user."
           }
         },
         {
@@ -363,7 +363,7 @@
     <div class="wrap enter">
       <a class="tag" href="https://github.com/luigiplr/ai-accounts"><b>Open source</b> Free for Mac</a>
       <h1 id="title">Your personal and work AI accounts, on the same Mac</h1>
-      <p class="lede">Claude, ChatGPT, Kimi and Mistral Vibe sign in to one account at a time. AI Accounts gives each of your accounts its own copy of the app, signed in and open side by side, with the company's logo on its icon.</p>
+      <p class="lede">Claude, ChatGPT, Cursor and other AI apps sign in to one account at a time. AI Accounts gives each of your accounts its own copy of the app, signed in and open side by side, with the company's logo on its icon.</p>
       <div>
         <div class="actions">
           <a class="btn btn-dark" href="/download">
@@ -451,6 +451,26 @@
           <div><h3>Vibe</h3><p>Mistral AI</p></div>
           <span class="get">Get</span>
         </a>
+        <a class="app-card" href="https://cursor.com/download" aria-label="Get Cursor">
+          <img class="icon" src="app-cursor.png" alt="" width="56" height="56" loading="lazy">
+          <div><h3>Cursor</h3><p>Anysphere</p></div>
+          <span class="get">Get</span>
+        </a>
+        <a class="app-card" href="https://devin.ai/download" aria-label="Get Devin">
+          <img class="icon" src="app-devin.png" alt="" width="56" height="56" loading="lazy">
+          <div><h3>Devin</h3><p>Cognition (formerly Windsurf)</p></div>
+          <span class="get">Get</span>
+        </a>
+        <a class="app-card" href="https://qwen.ai/download" aria-label="Get Qwen">
+          <img class="icon" src="app-qwen.png" alt="" width="56" height="56" loading="lazy">
+          <div><h3>Qwen</h3><p>Alibaba</p></div>
+          <span class="get">Get</span>
+        </a>
+        <a class="app-card" href="https://www.deepseek.com/en/download/" aria-label="Get DeepSeek">
+          <img class="icon" src="app-deepseek.png" alt="" width="56" height="56" loading="lazy">
+          <div><h3>DeepSeek</h3><p>DeepSeek</p></div>
+          <span class="get">Get</span>
+        </a>
       </div>
     </div>
   </section>
@@ -468,7 +488,7 @@
       </details>
       <details>
         <summary>Which apps does it work with?</summary>
-        <p>Claude, ChatGPT, Kimi and Mistral Vibe, using their Mac apps. Each app has to be installed; more are added when their accounts can be kept truly separate.</p>
+        <p>Claude, ChatGPT, Kimi, Mistral Vibe, Cursor, Devin (formerly Windsurf), Qwen and DeepSeek, using their Mac apps, which need to be installed. Gemini, Perplexity and Copilot can't be added, because each keeps one sign-in per Mac user.</p>
       </details>
       <details>
         <summary>Does it change the apps themselves?</summary>
