@@ -205,6 +205,7 @@ final class Model: ObservableObject {
             }
             config.arguments = separation.arguments(account.data)
             config.environment = separation.environment(account.data)
+            try separation.makeFolders(account.data)
             // This app prepares the copy itself, so the launcher's script never has to
             // change an app bundle (which would need App Management for bash).
             let target = separation.ownCopy ? try await Launcher.prepareClone(name: account.name, provider: provider) : app

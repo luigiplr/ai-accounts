@@ -95,8 +95,19 @@ struct Separation {
     /// Whether each account runs from its own copy of the app (an APFS clone),
     /// which carries the badge, so the Dock shows it while the account is open.
     var ownCopy = true
+    /// Folders inside the account's data folder that must exist before the app
+    /// starts, because it won't make them itself.
+    var folders: [String] = []
 
     func arguments(_ data: URL) -> [String] { ["\(flag)=\(data.path)"] }
+
+    /// Makes the data folder's `folders`, readable by this user only.
+    func makeFolders(_ data: URL) throws {
+        for folder in folders {
+            try FileManager.default.createDirectory(at: data.appending(path: folder, directoryHint: .isDirectory),
+                                                    withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        }
+    }
 
     /// The data folder a running copy was given, from its arguments; nil when it
     /// runs on the usual one.

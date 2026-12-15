@@ -58,10 +58,14 @@ enum Launcher {
     static func accountScript(name: String, provider: Provider, app: URL, separation: Separation) -> String {
         let query = name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? name
         let data = provider.data(for: name)?.path ?? ""
+        // Folders the app needs before it starts (Separation.folders), made here too so
+        // a launcher works without this app.
+        let folders = separation.folders.isEmpty ? ""
+            : "\n/bin/mkdir -p -m 700 \"$data\" " + separation.folders.map { "\"$data\"/\(shellQuote($0))" }.joined(separator: " ")
         let find = """
             pid=$(/usr/bin/pgrep -f -- "/Contents/MacOS/\(provider.executable) \(separation.flag)=$data\\$" | /usr/bin/head -1)
             [ -n "$pid" ] && exec /usr/bin/osascript -l JavaScript -e '\(activate)' "$pid"
-            """
+            """ + folders
         guard separation.ownCopy else {
             return """
             #!/bin/bash
