@@ -20,6 +20,9 @@ struct AIAccountsApp: App {
                 Button("Check for Updates…") { Updater.shared.check(force: true) }
             }
             CommandGroup(after: .appSettings) {
+                Button("Uninstall AI Accounts…") { delegate.confirmUninstall() }
+            }
+            CommandGroup(after: .appSettings) {
                 Button("Setup Assistant…") { onboarded = false }
                     .disabled(!onboarded)
             }
@@ -86,6 +89,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.makeKeyAndOrderFront(nil)
         }
         return true
+    }
+
+    /// Asks, then removes everything AI Accounts added (Model.uninstall).
+    func confirmUninstall() {
+        let alert = NSAlert()
+        alert.messageText = "Uninstall AI Accounts?"
+        alert.informativeText = "This removes the account launchers, their Dock icons and stacks, and the app's copies of Claude, ChatGPT and Kimi, and gives sign-in links back to the apps. Then drag AI Accounts to the Trash."
+        alert.addButton(withTitle: "Uninstall")
+        alert.addButton(withTitle: "Uninstall and Trash Account Data")
+        alert.addButton(withTitle: "Cancel")
+        alert.buttons[1].hasDestructiveAction = true
+        switch alert.runModal() {
+        case .alertFirstButtonReturn: model.uninstall(deleteData: false)
+        case .alertSecondButtonReturn: model.uninstall(deleteData: true)
+        default: break
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { !linkOnly }

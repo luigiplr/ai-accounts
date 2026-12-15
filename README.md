@@ -37,7 +37,7 @@ Then click **Open** and sign in.
 
 ## Sign-in links
 
-Signing in through the browser (with Google, say) ends with a `claude://` link that hands the login back to Claude. Every account runs a copy of the same app, so macOS can't tell which one the link is for. This app takes those links and passes them on: straight to the account when only one is open, or with a quick "Open link in…" picker when there's more than one. The most recently opened account is at the top.
+Signing in through the browser (with Google, say) ends with a link (`claude://`, `codex://`, `kimi://`) that hands the login back to the app. When an app has more than one account, every copy is the same app, so macOS can't tell which one the link is for. AI Accounts takes that app's links and passes them on: straight to the account when only one is open, or with a quick "Open link in…" picker when there's more than one, the most recently opened at the top. While an app has just one account, its links go straight to it as usual.
 
 ## First run
 
@@ -94,9 +94,9 @@ The Dock shows a running app's own icon, so each extra account runs from its own
 
 ## Remove
 
-Remove an account from its **⋯** menu. Keep its data and you can add it back later under the same name, still signed in, or move the data to the Trash.
+Remove an account from its **⋯** menu. Its launcher, Dock icon and copy of the app go with it, and an app left with no accounts loses its folder and Dock stack. Keep the data and you can add the account back later with the same name, still signed in, or move it to the Trash.
 
-To remove everything, delete the app, `~/Applications/AI Accounts`, and the `Claude-<name>` and `Codex-<name>` folders in `~/Library/Application Support`.
+To remove everything, choose **Uninstall AI Accounts…** from the app menu. It takes away every launcher, copy, Dock icon and stack, gives sign-in links back to the apps, and, if you choose, moves the extra accounts' data to the Trash. Then drag AI Accounts to the Trash.
 
 ## Development
 

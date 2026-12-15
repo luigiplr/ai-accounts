@@ -27,10 +27,11 @@ enum Launcher {
     static let scheme = "ai-accounts"
 
     /// Takes the provider's links back a few seconds after its app starts (Router),
-    /// in the background so the launcher can exit. Nothing for a provider without links.
+    /// in the background so the launcher can exit. Only while the provider has more
+    /// than one account; with one, its links go to its app as usual.
     private static func reclaim(_ provider: Provider) -> String {
-        provider.linkSchemes.isEmpty ? ""
-            : "( /bin/sleep 6; /usr/bin/osascript -l JavaScript -e '\(Router.reclaimScript)' ) >/dev/null 2>&1 &\n"
+        provider.linkSchemes.isEmpty || !Router.routes(provider) ? ""
+            : "( /bin/sleep 6; /usr/bin/osascript -l JavaScript -e '\(Router.reclaimScript(provider))' ) >/dev/null 2>&1 &\n"
     }
 
     /// `open`'s options for an account's environment and arguments.

@@ -277,7 +277,17 @@ final class Model: ObservableObject {
         if inDock { Dock.pin(accounts.map(\.launcher)) }
         if stacks { Dock.addFolders(providersInUse.map(Paths.folder)) }
         refreshDock()
+        syncLinks()
         return true
+    }
+
+    /// Accounts were added or removed: launchers take their app's links back only
+    /// while that app has more than one account, and the handlers follow.
+    private func syncLinks() {
+        for account in accounts where Launcher.isStale(name: account.name, provider: account.provider) {
+            try? Launcher.write(name: account.name, provider: account.provider, logo: nil)
+        }
+        Router.claim()
     }
 
     func changeLogo(_ account: Account, to logo: NSImage) {
@@ -292,14 +302,47 @@ final class Model: ObservableObject {
 
     func remove(_ account: Account, deleteData: Bool) {
         guard !account.isPersonal, !isRunning(account) else { return }
-        if inDock { Dock.unpin([account.launcher]) }
+        // Its Dock tile goes whether or not the accounts are pinned as a set.
+        Dock.unpin([account.launcher])
         do {
             try Launcher.remove(name: account.name, provider: account.provider, deleteData: deleteData)
         } catch {
             self.error = error.localizedDescription
         }
+        // An app left with no launchers loses its folder and its Dock stack.
+        let folder = Paths.folder(account.provider)
+        let left = (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.filter { $0.hasSuffix(".app") } ?? []
+        if left.isEmpty {
+            Dock.removeFolders([folder])
+            try? FileManager.default.removeItem(at: folder)
+        }
         scan()
         refreshDock()
+        syncLinks()
+    }
+
+    /// Takes away everything AI Accounts put on this Mac except the apps' data:
+    /// the launchers and copies, their Dock tiles and stacks, and the link handlers,
+    /// which go back to each app. Each account's chats and sign-in stay in its data
+    /// folder unless `deleteData`, which moves the extra accounts' folders to the Trash.
+    func uninstall(deleteData: Bool) {
+        let fm = FileManager.default
+        Dock.unpin(accounts.map(\.launcher))
+        Dock.removeFolders(Provider.all.map(Paths.folder) + [Paths.launchers, Paths.oldLaunchers])
+        if deleteData {
+            for account in accounts where !account.isPersonal {
+                if let data = account.provider.data(for: account.name), fm.fileExists(atPath: data.path) {
+                    try? fm.trashItem(at: data, resultingItemURL: nil)
+                }
+            }
+        }
+        for url in accounts.map(\.launcher) { LSRegisterURL(url as CFURL, false) }
+        try? fm.removeItem(at: Paths.launchers)
+        Dock.pruneMissing()
+        Router.release()
+        UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier ?? "")
+        NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+        NSApp.terminate(nil)
     }
 
     func setInDock(_ on: Bool) {
