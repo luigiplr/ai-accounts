@@ -51,6 +51,30 @@ extension View {
     }
 }
 
+/// A text field on glass, with a symbol before it, as the sheets use.
+struct GlassField: View {
+    let icon: String
+    let prompt: String
+    @Binding var text: String
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 13))
+                .foregroundStyle(.white.opacity(0.5))
+                .frame(width: 16)
+            TextField(prompt, text: $text)
+                .textFieldStyle(.plain)
+                .font(.system(size: 14))
+                .foregroundStyle(.white)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .glass(radius: 10)
+        .frame(maxWidth: .infinity)
+    }
+}
+
 /// Capsule buttons: `.prominent` is the one main action on a screen.
 struct PillButtonStyle: ButtonStyle {
     var prominent = false

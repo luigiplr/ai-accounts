@@ -3,14 +3,22 @@ import Combine
 import CoreServices
 
 struct Account: Identifiable, Equatable {
-    let name: String
+    /// The name it was added under, which never changes: it picks the data folder
+    /// and the copy of the app (see Launcher).
+    let key: String
+    /// The name it shows, which can be changed.
+    let title: String
     let provider: Provider
     let launcher: URL
     let icon: NSImage
-    var id: String { "\(provider.id)/\(name)" }
-    var isPersonal: Bool { name == Launcher.personalName }
+    /// The website its logo came from, when one was given.
+    var website: String?
+    var id: String { "\(provider.id)/\(key)" }
+    var isPersonal: Bool { key == Launcher.personalName }
+    /// The logo on its badge, if it has one.
+    var logo: NSImage? { Launcher.logo(of: launcher).flatMap(NSImage.init(contentsOf:)) }
     /// Only providers that keep accounts apart have accounts, so this is always set.
-    var data: URL { provider.data(for: name) ?? Paths.home }
+    var data: URL { provider.data(for: key) ?? Paths.home }
     var dataKey: String { data.standardizedFileURL.path }
 }
 
@@ -23,6 +31,8 @@ final class Model: ObservableObject {
     @Published private(set) var inDock = false
     @Published private(set) var folderInDock = false
     @Published var error: String?
+    /// The Dock options sheet, which the View menu can open too.
+    @Published var showingDockOptions = false
 
     private var observers: [NSObjectProtocol] = []
 
@@ -51,19 +61,19 @@ final class Model: ObservableObject {
         Dock.pruneMissing()
         let fm = FileManager.default
         do {
-            for provider in ready where !fm.fileExists(atPath: Paths.launcher(named: Launcher.personalName, provider: provider).path) {
+            for provider in ready where Launcher.locate(Launcher.personalName, provider: provider) == nil {
                 try Launcher.write(name: Launcher.personalName, provider: provider, logo: nil)
             }
             scan()
             // Launchers made by an older version, or by hand, get this version's script.
-            for account in accounts where Launcher.isStale(name: account.name, provider: account.provider) {
-                try Launcher.write(name: account.name, provider: account.provider, logo: nil)
+            for account in accounts where Launcher.isStale(name: account.key, provider: account.provider) {
+                try Launcher.write(name: account.key, provider: account.provider, logo: nil)
             }
             scan()
             // An app updating a copy drops its badge; put it back. (The launcher does
             // too, but it may lack App Management where this app has it.)
-            for account in accounts where !account.isPersonal && account.provider.separation?.ownCopy == true {
-                let clone = Paths.clone(named: account.name, provider: account.provider)
+            for account in accounts where account.provider.separation?.ownCopy == true {
+                let clone = Paths.clone(named: account.key, provider: account.provider)
                 if fm.fileExists(atPath: clone.path), !fm.fileExists(atPath: clone.appending(path: "Icon\r").path) {
                     let icns = account.launcher.appending(path: "Contents/Resources/AppIcon.icns")
                     NSWorkspace.shared.setIcon(NSImage(contentsOf: icns), forFile: clone.path)
@@ -155,15 +165,15 @@ final class Model: ObservableObject {
         accounts = Provider.all.filter(\.isAvailable).flatMap { provider in
             let urls = (try? fm.contentsOfDirectory(at: Paths.folder(provider), includingPropertiesForKeys: nil)) ?? []
             return urls.filter { Self.provider(ofLauncher: $0) == provider }.map { url -> Account in
-                let info = NSDictionary(contentsOf: url.appending(path: "Contents/Info.plist")) as? [String: Any] ?? [:]
-                let fallback = url.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "\(provider.name) ", with: "")
-                let name = info["ClaudeAccountName"] as? String ?? fallback
+                let key = Launcher.key(of: url, provider: provider)
+                let info = NSDictionary(contentsOf: url.appending(path: "Contents/Info.plist"))
                 let icon = NSImage(contentsOf: url.appending(path: "Contents/Resources/AppIcon.icns"))
                     ?? NSWorkspace.shared.icon(forFile: url.path)
-                return Account(name: name, provider: provider, launcher: url, icon: icon)
+                return Account(key: key, title: info?[Launcher.titleKey] as? String ?? key, provider: provider,
+                               launcher: url, icon: icon, website: info?[Launcher.websiteKey] as? String)
             }
             .sorted { a, b in
-                a.isPersonal != b.isPersonal ? a.isPersonal : a.name.localizedStandardCompare(b.name) == .orderedAscending
+                a.isPersonal != b.isPersonal ? a.isPersonal : a.title.localizedStandardCompare(b.title) == .orderedAscending
             }
         }
     }
@@ -201,7 +211,11 @@ final class Model: ObservableObject {
         config.createsNewApplicationInstance = true
         do {
             if account.isPersonal {
-                _ = try await NSWorkspace.shared.openApplication(at: app, configuration: config)
+                // The usual data folder: no flag and no extra environment. With a logo,
+                // from its own copy, so the Dock shows the badge while it's open.
+                let badged = Launcher.runsFromCopy(account.key, provider: provider)
+                let target = badged ? try await Launcher.prepareClone(name: account.key, provider: provider) : app
+                _ = try await NSWorkspace.shared.openApplication(at: target, configuration: config)
                 return
             }
             config.arguments = separation.arguments(account.data)
@@ -209,19 +223,19 @@ final class Model: ObservableObject {
             try separation.makeFolders(account.data)
             // This app prepares the copy itself, so the launcher's script never has to
             // change an app bundle (which would need App Management for bash).
-            let target = separation.ownCopy ? try await Launcher.prepareClone(name: account.name, provider: provider) : app
+            let target = separation.ownCopy ? try await Launcher.prepareClone(name: account.key, provider: provider) : app
             _ = try await NSWorkspace.shared.openApplication(at: target, configuration: config)
         } catch {
             self.error = error.localizedDescription
         }
     }
 
-    /// Opens the account a launcher handed over. Launchers from before providers
-    /// don't say which; those are Claude's.
-    func openAndWait(named name: String, provider id: String?) async {
+    /// Opens the account a launcher handed over, by its key. Launchers from before
+    /// providers don't say which; those are Claude's.
+    func openAndWait(named key: String, provider id: String?) async {
         if accounts.isEmpty { load() }
         let provider = Provider.all.first { $0.id == id } ?? .claude
-        if let account = accounts.first(where: { $0.name == name && $0.provider == provider }) { await openAndWait(account) }
+        if let account = accounts.first(where: { $0.key == key && $0.provider == provider }) { await openAndWait(account) }
     }
 
     /// Passes a sign-in link to the account it's for: the only open one, or the one
@@ -249,24 +263,33 @@ final class Model: ObservableObject {
         }
     }
 
-    /// Why a name can't be used for these providers, or nil when it can.
-    func problem(with name: String, for providers: [Provider]) -> String? {
+    /// Why a name can't be used for these providers, or nil when it can. When
+    /// `renaming` an account, its own names don't count.
+    ///
+    /// A name can't be another account's title, nor its key: a new account under a
+    /// renamed account's first name would share its data folder.
+    func problem(with name: String, for providers: [Provider], renaming: Account? = nil) -> String? {
         let n = name.trimmingCharacters(in: .whitespaces)
         if n.isEmpty { return "" }
         if n.contains("/") || n.contains(":") || n.hasPrefix(".") { return "Use letters, numbers and spaces." }
-        if let taken = accounts.first(where: { providers.contains($0.provider) && $0.name.caseInsensitiveCompare(n) == .orderedSame }) {
+        func same(_ s: String) -> Bool { s.caseInsensitiveCompare(n) == .orderedSame }
+        let others = accounts.filter { providers.contains($0.provider) && $0.id != renaming?.id }
+        if let taken = others.first(where: { same($0.title) }) {
             return providers.count > 1
                 ? "There's already a \(taken.provider.name) account called \(n)."
                 : "There's already an account called \(n)."
+        }
+        if let taken = others.first(where: { same($0.key) }) {
+            return "\(taken.title) was first called \(taken.key), so that name stays with it."
         }
         return nil
     }
 
     /// Adds one account per provider, with the same name and logo.
-    func add(name: String, providers: [Provider], logo: NSImage) -> Bool {
+    func add(name: String, providers: [Provider], logo: NSImage, website: String = "") -> Bool {
         let n = name.trimmingCharacters(in: .whitespaces)
         do {
-            for provider in providers { try Launcher.write(name: n, provider: provider, logo: logo) }
+            for provider in providers { try Launcher.write(name: n, provider: provider, logo: logo, title: n, website: website) }
         } catch {
             self.error = error.localizedDescription
             scan()
@@ -284,20 +307,49 @@ final class Model: ObservableObject {
     /// Accounts were added or removed: launchers take their app's links back only
     /// while that app has more than one account, and the handlers follow.
     private func syncLinks() {
-        for account in accounts where Launcher.isStale(name: account.name, provider: account.provider) {
-            try? Launcher.write(name: account.name, provider: account.provider, logo: nil)
+        for account in accounts where Launcher.isStale(name: account.key, provider: account.provider) {
+            try? Launcher.write(name: account.key, provider: account.provider, logo: nil)
         }
         Router.claim()
     }
 
-    func changeLogo(_ account: Account, to logo: NSImage) {
+    enum LogoEdit { case keep, set(NSImage), remove }
+
+    /// Changes an account's name, logo and website. Its data, sign-in and copy of the
+    /// app stay where they are: a new name moves only its launcher, and its Dock tiles
+    /// follow. The first account without a logo goes back to the plain app.
+    func edit(_ account: Account, title: String, logo: LogoEdit, website: String) {
+        let t = title.trimmingCharacters(in: .whitespaces)
+        guard problem(with: t, for: [account.provider], renaming: account) == nil else { return }
+        let provider = account.provider
+        var newLogo: NSImage?, clearLogo = false
+        switch logo {
+        case .keep: break
+        case .set(let image): newLogo = image
+        case .remove: clearLogo = true
+        }
         do {
-            try Launcher.write(name: account.name, provider: account.provider, logo: logo)
+            if t != account.title, let move = try Launcher.move(name: account.key, provider: provider, to: t) {
+                NSWorkspace.shared.noteFileSystemChanged(move.to.deletingLastPathComponent().path)
+                Dock.repath([move])
+            }
+            try Launcher.write(name: account.key, provider: provider, logo: newLogo, clearLogo: clearLogo,
+                               title: t, website: website.trimmingCharacters(in: .whitespaces))
+            // Its copy isn't needed any more, unless it's running from it right now.
+            if clearLogo, account.isPersonal {
+                let clone = Paths.clone(named: account.key, provider: provider)
+                let inUse = NSWorkspace.shared.runningApplications.contains { $0.bundleURL?.standardizedFileURL == clone.standardizedFileURL }
+                if !inUse, FileManager.default.fileExists(atPath: clone.path) {
+                    LSRegisterURL(clone as CFURL, false)
+                    try FileManager.default.removeItem(at: clone)
+                }
+            }
         } catch {
             self.error = error.localizedDescription
         }
         scan()
-        if inDock { Dock.pin(accounts.map(\.launcher)) } // the Dock rereads the icon on restart
+        if inDock, newLogo != nil || clearLogo { Dock.pin(accounts.map(\.launcher)) } // the Dock rereads the icon on restart
+        refreshDock()
     }
 
     func remove(_ account: Account, deleteData: Bool) {
@@ -305,7 +357,7 @@ final class Model: ObservableObject {
         // Its Dock tile goes whether or not the accounts are pinned as a set.
         Dock.unpin([account.launcher])
         do {
-            try Launcher.remove(name: account.name, provider: account.provider, deleteData: deleteData)
+            try Launcher.remove(name: account.key, provider: account.provider, deleteData: deleteData)
         } catch {
             self.error = error.localizedDescription
         }
@@ -331,7 +383,7 @@ final class Model: ObservableObject {
         Dock.removeFolders(Provider.all.map(Paths.folder) + [Paths.launchers, Paths.oldLaunchers])
         if deleteData {
             for account in accounts where !account.isPersonal {
-                if let data = account.provider.data(for: account.name), fm.fileExists(atPath: data.path) {
+                if let data = account.provider.data(for: account.key), fm.fileExists(atPath: data.path) {
                     try? fm.trashItem(at: data, resultingItemURL: nil)
                 }
             }

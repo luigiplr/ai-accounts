@@ -1,5 +1,80 @@
 import SwiftUI
 
+/// The Dock options with the real accounts in the pictures; each switch changes the
+/// Dock straight away. Set like setup's pages.
+struct DockStep: View {
+    @EnvironmentObject var model: Model
+    var title = "Your Dock"
+    // For scripts/screenshots.sh, without touching the real Dock:
+    // `-ScreenshotDockOn YES` shows both on; `-ScreenshotDemo YES` plays them switching on.
+    private let still = UserDefaults.standard.bool(forKey: "ScreenshotDockOn")
+    private let demo = UserDefaults.standard.bool(forKey: "ScreenshotDemo")
+    @State private var demoInDock = false
+    @State private var demoFolder = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(.white)
+            Text("Pin each account, or keep them in a stack by Downloads. You can change this any time.")
+                .font(.system(size: 14))
+                .foregroundStyle(.white.opacity(0.65))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
+            DockOptionCards(
+                accounts: model.accounts.isEmpty ? nil : model.accounts,
+                inDock: still ? .constant(true) : demo ? $demoInDock : .init(get: { model.inDock }, set: { model.setInDock($0) }),
+                folder: still ? .constant(true) : demo ? $demoFolder : .init(get: { model.folderInDock }, set: { model.setFolderInDock($0) })
+            )
+            .padding(.top, 26)
+            Text("The Dock reloads for a second when these change.")
+                .font(.system(size: 12))
+                .foregroundStyle(.white.opacity(0.5))
+                .padding(.top, 16)
+        }
+        .task {
+            guard demo else { return }
+            try? await Task.sleep(for: .milliseconds(1200))
+            demoInDock = true
+            try? await Task.sleep(for: .milliseconds(1600))
+            demoFolder = true
+        }
+    }
+}
+
+/// The Dock as a page of the main window, laid out like setup's pages: a hero on
+/// the left, the options, and a footer pinned to the bottom. It follows adding an
+/// account when an option is off, and opens from the Dock button and the View menu.
+struct DockPage: View {
+    /// Back to the account list. The switches apply as they change, so Back and
+    /// Done both just return.
+    let close: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Orb(symbol: "dock.rectangle", tint: Color(red: 0.45, green: 0.50, blue: 0.95))
+                .frame(width: 360)
+            VStack(alignment: .leading, spacing: 0) {
+                DockStep()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                HStack(spacing: 10) {
+                    Button("Back", action: close)
+                        .buttonStyle(PillButtonStyle(large: true))
+                        .keyboardShortcut(.cancelAction)
+                    Spacer()
+                    Button("Done", action: close)
+                        .buttonStyle(PillButtonStyle(prominent: true, large: true))
+                        .keyboardShortcut(.defaultAction)
+                }
+            }
+            .padding(.trailing, 40)
+            .padding(.top, 64)
+            .padding(.bottom, 28)
+        }
+    }
+}
+
 /// The two Dock options as small cards, each with a live miniature of the Dock
 /// showing what the option does: icons hopping into the Dock, or a stack by
 /// Downloads (one per app) that fans out like the real one.
@@ -21,7 +96,7 @@ struct DockOptionCards: View {
         return Provider.all.compactMap { provider in
             let mine = accounts.filter { $0.provider == provider }
             return mine.isEmpty ? nil : .init(id: provider.id, icons: mine.map(\.icon),
-                                              names: mine.map { "\(provider.name) \($0.name)" })
+                                              names: mine.map { "\(provider.name) \($0.title)" })
         }
     }
 

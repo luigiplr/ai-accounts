@@ -1,8 +1,9 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Adds an account, for one app or several at once, or changes an account's logo
-/// when `account` is set.
+/// Adds an account, for one app or several at once, or edits one when `account` is
+/// set: its name, logo and website. Its app can't change, so editing leaves the app
+/// choice out; the preview shows which app it is.
 ///
 /// Typing a name looks up logos on the matching website by itself (or the site
 /// typed below it); initials in a few styles and a few symbols are always there as
@@ -11,52 +12,120 @@ struct LogoSheet: View {
     @EnvironmentObject var model: Model
     @Environment(\.dismiss) private var dismiss
     let account: Account?
-    /// The app to add for, when the sheet was opened from that app's row.
-    var provider: Provider? = nil
+    /// Whether adding goes on to the Dock page when an option is off. Setup has a
+    /// Dock page of its own.
+    let offersDock: Bool
 
-    @State private var providers: [Provider] = []
-    @State private var name = ""
-    @State private var website = ""
+    // Everything the sheet shows first is set here, not on appear, so it opens in
+    // its final layout and stays put.
+    @State private var providers: [Provider]
+    @State private var name: String
+    @State private var website: String
     @State private var found: [NSImage] = []
     @State private var custom: NSImage?
     @State private var choice: LogoChoice?
-    @State private var previews: [NSImage] = []
+    @State private var previews: [NSImage]
     @State private var searching = false
     @State private var searchedSite: String?
     @State private var searchTask: Task<Void, Never>?
     @State private var dropTargeted = false
     @State private var explaining: Provider?
+    /// The edited account's logo as it was, to tell whether it changed.
+    @State private var savedLogo: NSImage?
     @FocusState private var nameFocused: Bool
 
-    private var accountName: String { account?.name ?? name.trimmingCharacters(in: .whitespaces) }
-    private var guess: String? { LogoFetcher.guessSite(for: accountName) }
+    /// `provider`: the app to add for, when the sheet was opened from its card.
+    init(account: Account?, provider: Provider? = nil, offersDock: Bool = true) {
+        self.account = account
+        self.offersDock = offersDock
+        var providers = provider.map { [$0] } ?? Provider.all.first { $0.isAvailable && $0.isInstalled }.map { [$0] } ?? []
+        var name = "", website = "", custom: NSImage?, choice: LogoChoice?, saved: NSImage?
+        if let account {
+            // As it is now: its name, website and logo (the first account may have none).
+            providers = [account.provider]
+            name = account.title
+            website = account.website ?? ""
+            saved = account.logo
+            custom = saved
+            choice = saved != nil ? .custom : account.isPersonal ? .plain : nil
+        } else if let demo = UserDefaults.standard.string(forKey: "ScreenshotName") {
+            // scripts/screenshots.sh fills the sheet in without touching the network.
+            name = demo
+            custom = UserDefaults.standard.string(forKey: "ScreenshotLogo").flatMap(NSImage.init(contentsOfFile:))
+            choice = custom == nil ? .placeholder(.initials(0)) : .custom
+        }
+        _providers = State(initialValue: providers)
+        _name = State(initialValue: name)
+        _website = State(initialValue: website)
+        _custom = State(initialValue: custom)
+        _choice = State(initialValue: choice)
+        _savedLogo = State(initialValue: saved)
+        let logo = Self.logo(for: choice, found: [], custom: custom, name: name)
+        _previews = State(initialValue: Self.previews(logo: logo, choice: choice, account: account, providers: providers))
+    }
+
+    private var accountName: String { name.trimmingCharacters(in: .whitespaces) }
+    /// Where to look for a logo: the website typed, or one guessed from a company's
+    /// name. The guess is only for the search, never shown.
     private var site: String? {
         let w = website.trimmingCharacters(in: .whitespaces)
-        return w.isEmpty ? guess : w
+        if !w.isEmpty { return w }
+        return Self.generic.contains(accountName.lowercased()) ? nil : LogoFetcher.guessSite(for: accountName)
     }
-    private var nameProblem: String? { account == nil ? model.problem(with: name, for: providers) : nil }
-    private var canSave: Bool { logo != nil && nameProblem == nil && (account != nil || !providers.isEmpty) }
+    /// Names that aren't companies, so there's no website to guess.
+    private static let generic: Set<String> = ["personal", "work", "home", "side project", "school", "family", "main", "default", "me", "test"]
+    private var nameProblem: String? {
+        if let account { return model.problem(with: name, for: [account.provider], renaming: account) }
+        return model.problem(with: name, for: providers)
+    }
+    private var canSave: Bool {
+        // Editing with nothing picked keeps the icon an account made by hand came with.
+        (logo != nil || choice == .plain || (account != nil && choice == nil)) && nameProblem == nil && (account != nil || !providers.isEmpty)
+    }
     private var shownProviders: [Provider] { account.map { [$0.provider] } ?? providers }
 
-    private var logo: NSImage? {
+    private var logo: NSImage? { Self.logo(for: choice, found: found, custom: custom, name: accountName) }
+
+    private static func logo(for choice: LogoChoice?, found: [NSImage], custom: NSImage?, name: String) -> NSImage? {
         switch choice {
         case .found(let i): found.indices.contains(i) ? found[i] : nil
-        case .placeholder(let p): p.image(name: accountName)
+        case .placeholder(let p): p.image(name: name.trimmingCharacters(in: .whitespaces))
         case .custom: custom
-        case nil: nil
+        case .plain, nil: nil
         }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-            logos.padding(.top, 20)
-            message.padding(.top, 12)
-            buttons.padding(.top, 18)
+        VStack(spacing: 0) {
+            form
+            footer.padding(.top, 18)
         }
         .padding(24)
         .frame(width: 580)
         .background(Backdrop())
+        .environment(\.colorScheme, .dark)
+    }
+
+    /// Cancel and the main action, on the right.
+    private var footer: some View {
+        HStack(spacing: 8) {
+            Spacer()
+            Button("Cancel") { dismiss() }
+                .buttonStyle(PillButtonStyle(large: true))
+                .keyboardShortcut(.cancelAction)
+            Button(addTitle, action: save)
+                .buttonStyle(PillButtonStyle(prominent: true, large: true))
+                .keyboardShortcut(.defaultAction)
+                .disabled(!canSave)
+        }
+    }
+
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            logos.padding(.top, 20)
+            message.padding(.top, 12)
+        }
         .overlay {
             if dropTargeted {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -65,30 +134,24 @@ struct LogoSheet: View {
                     .allowsHitTesting(false)
             }
         }
-        .environment(\.colorScheme, .dark)
         .onDrop(of: [.image, .fileURL], isTargeted: $dropTargeted, perform: drop)
         .onPasteCommand(of: [.image, .png, .tiff, .fileURL]) { _ in
             if let image = NSImage(pasteboard: .general) { useCustom(image) }
         }
         .onAppear {
-            providers = provider.map { [$0] } ?? (model.ready.isEmpty ? [] : [model.ready[0]])
-            // scripts/screenshots.sh fills the sheet in without touching the network.
-            if let demo = UserDefaults.standard.string(forKey: "ScreenshotName") {
-                name = demo
-                if let path = UserDefaults.standard.string(forKey: "ScreenshotLogo"), let image = NSImage(contentsOfFile: path) {
-                    custom = image
-                }
-                choice = custom == nil ? .placeholder(.initials(0)) : .custom
-                render()
-                return
+            // Adding starts in the name field. Editing starts with nothing focused, and
+            // looks for logos only when asked (a website typed, or the name changed).
+            if account == nil, UserDefaults.standard.string(forKey: "ScreenshotName") == nil {
+                nameFocused = true
+            } else {
+                DispatchQueue.main.async { NSApp.keyWindow?.makeFirstResponder(nil) }
             }
-            if account == nil { nameFocused = true } else { search() }
-            render()
         }
         .onChange(of: name) {
             guard UserDefaults.standard.string(forKey: "ScreenshotName") == nil else { return }
-            // A name typed by itself picks initials until a logo turns up.
-            if choice == nil || choice?.isInitials == true { choice = accountName.isEmpty ? nil : .placeholder(choice?.initials ?? .initials(0)) }
+            // A name typed by itself picks initials until a logo turns up. An account
+            // being edited keeps its icon unless initials were picked.
+            if (choice == nil && account == nil) || choice?.isInitials == true { choice = accountName.isEmpty ? nil : .placeholder(choice?.initials ?? .initials(0)) }
             scheduleSearch()
             render()
         }
@@ -103,19 +166,13 @@ struct LogoSheet: View {
         HStack(alignment: .top, spacing: 22) {
             preview
             VStack(alignment: .leading, spacing: 10) {
-                Text(account == nil ? "New account" : "Change logo")
+                Text(account == nil ? "New account" : "Edit account")
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.white)
-                if let account {
-                    Text("\(account.provider.name) \(account.name)")
-                        .font(.system(size: 14))
-                        .foregroundStyle(.white.opacity(0.65))
-                } else {
-                    providerChips
-                    field(icon: "person.crop.square", prompt: "Name, like Work or a company", text: $name)
-                        .focused($nameFocused)
-                }
-                field(icon: "globe", prompt: guess.map { "Website · \($0)" } ?? "Website", text: $website)
+                if account == nil { providerChips }
+                GlassField(icon: "person.crop.square", prompt: "Name, like Work or a company", text: $name)
+                    .focused($nameFocused)
+                GlassField(icon: "globe", prompt: "Website (optional)", text: $website)
                     .onSubmit(search)
                     .onChange(of: website) { scheduleSearch() }
             }
@@ -188,26 +245,38 @@ struct LogoSheet: View {
                     .foregroundStyle(.white.opacity(0.6))
                     .textCase(.uppercase)
                     .tracking(0.6)
-                if searching {
-                    ProgressView().controlSize(.mini)
-                }
+                ProgressView().controlSize(.mini)
+                    .opacity(searching ? 1 : 0)
             }
+            .frame(height: 16)
             ScrollView(.horizontal) {
                 HStack(spacing: 7) {
-                    ForEach(found.indices, id: \.self) { i in
-                        tile(selected: choice == .found(i), help: "From \(searchedSite ?? "the website")") {
-                            Image(nsImage: found[i]).resizable().interpolation(.high).scaledToFit().padding(7)
-                        } action: { choice = .found(i) }
+                    // The first account can go without a logo: it's then the app itself.
+                    if let account, account.isPersonal {
+                        tile(selected: choice == .plain, help: "No logo") {
+                            Image(nsImage: account.provider.icon).resizable().interpolation(.high).scaledToFit().padding(5)
+                        } action: { choice = .plain }
                     }
-                    if searching && found.isEmpty {
-                        ForEach(0..<2, id: \.self) { _ in
-                            RoundedRectangle(cornerRadius: 13, style: .continuous)
-                                .fill(.white.opacity(0.06))
-                                .frame(width: tileSize, height: tileSize)
+                    // Logos from the website, in slots kept from the moment there's a
+                    // site to look at, so tiles crossfade in instead of pushing the row.
+                    if hasFoundSlots {
+                        ForEach(0..<max(Self.foundSlots, found.count), id: \.self) { i in
+                            if found.indices.contains(i) {
+                                tile(selected: choice == .found(i), help: "From the website") {
+                                    Image(nsImage: found[i]).resizable().interpolation(.high).scaledToFit().padding(7)
+                                } action: { choice = .found(i) }
+                                .transition(.opacity)
+                            } else {
+                                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                    .fill(.white.opacity(searching ? 0.08 : 0.04))
+                                    .frame(width: tileSize, height: tileSize)
+                                    .transition(.opacity)
+                                    .accessibilityHidden(true)
+                            }
                         }
                     }
                     if let custom {
-                        tile(selected: choice == .custom, help: "Your image") {
+                        tile(selected: choice == .custom, help: custom === savedLogo ? "Current logo" : "Your image") {
                             Image(nsImage: custom).resizable().interpolation(.high).scaledToFit().padding(7)
                         } action: { choice = .custom }
                     }
@@ -228,9 +297,10 @@ struct LogoSheet: View {
                 .padding(.top, 9)
                 .padding(.bottom, 4)
                 .padding(.horizontal, 9)
-                .animation(.snappy(duration: 0.25), value: found.count)
-                .animation(.snappy(duration: 0.25), value: accountName.isEmpty)
+                .animation(.easeOut(duration: 0.2), value: found.count)
+                .animation(.easeOut(duration: 0.2), value: searching)
             }
+            .frame(height: tileSize + 13)
             .scrollIndicators(.never)
             // When the row runs past the edge (several logos found), fade it out
             // there rather than cutting a tile in half.
@@ -246,13 +316,23 @@ struct LogoSheet: View {
     }
 
     private let tileSize: CGFloat = 50
+    private static let foundSlots = 2
 
+    /// Whether the row keeps slots for logos from a website: while adding, as soon
+    /// as there's a site to look at; while editing, once a search has started.
+    private var hasFoundSlots: Bool {
+        searching || searchedSite != nil || !found.isEmpty || (account == nil && site != nil)
+    }
+
+    /// One line, always there, so the sheet never changes height as it changes.
     @ViewBuilder private var message: some View {
         Group {
             if let problem = nameProblem, !problem.isEmpty {
                 Text(problem).foregroundStyle(Color(red: 1, green: 0.62, blue: 0.56))
-            } else if let searchedSite, found.isEmpty, !searching {
-                Text("Nothing found on \(searchedSite). Try another site, or drop an image here.")
+            } else if searchedSite != nil, found.isEmpty, !searching {
+                Text(website.trimmingCharacters(in: .whitespaces).isEmpty
+                     ? "No logo found for that name. Try its website, or drop an image here."
+                     : "No logo found there. Try another site, or drop an image here.")
                     .foregroundStyle(.white.opacity(0.6))
             } else {
                 Text("Or drop or paste an image.")
@@ -260,42 +340,13 @@ struct LogoSheet: View {
             }
         }
         .font(.system(size: 12))
-        .frame(minHeight: 16, alignment: .leading)
-    }
-
-    private var buttons: some View {
-        HStack {
-            Spacer()
-            Button("Cancel") { dismiss() }
-                .buttonStyle(PillButtonStyle(large: true))
-                .keyboardShortcut(.cancelAction)
-            Button(addTitle, action: save)
-                .buttonStyle(PillButtonStyle(prominent: true, large: true))
-                .keyboardShortcut(.defaultAction)
-                .disabled(!canSave)
-        }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, minHeight: 16, maxHeight: 16, alignment: .leading)
     }
 
     private var addTitle: String {
         guard account == nil else { return "Save" }
         return providers.count > 1 ? "Add \(providers.count) Accounts" : "Add Account"
-    }
-
-    private func field(icon: String, prompt: String, text: Binding<String>) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(0.5))
-                .frame(width: 16)
-            TextField(prompt, text: text)
-                .textFieldStyle(.plain)
-                .font(.system(size: 14))
-                .foregroundStyle(.white)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .glass(radius: 10)
-        .frame(maxWidth: .infinity)
     }
 
     private func tile<Content: View>(selected: Bool, help: String, @ViewBuilder content: () -> Content,
@@ -334,11 +385,17 @@ struct LogoSheet: View {
     // MARK: Actions
 
     private func render() {
-        let source = logo ?? account.flatMap { NSImage(contentsOf: $0.launcher.appending(path: "Contents/Resources/Logo.png")) }
-        if source == nil, let account { previews = [account.icon]; return }
-        let bases = shownProviders.isEmpty ? [BadgeIcon.neutralTile] : shownProviders.prefix(2).map(\.icon)
-        previews = bases.compactMap { base in
-            BadgeIcon.render(logo: source, base: base).map { NSImage(cgImage: $0, size: NSSize(width: 112, height: 112)) }
+        previews = Self.previews(logo: logo, choice: choice, account: account, providers: shownProviders)
+    }
+
+    /// The icon as it will look, for each app (two at most).
+    private static func previews(logo: NSImage?, choice: LogoChoice?, account: Account?, providers: [Provider]) -> [NSImage] {
+        // Nothing picked yet on an account that has no saved logo (one made by hand):
+        // its own icon. Without a logo, the plain app.
+        if choice == nil, let account { return [account.icon] }
+        let bases = providers.isEmpty ? [BadgeIcon.neutralTile] : providers.prefix(2).map(\.icon)
+        return bases.compactMap { base in
+            BadgeIcon.render(logo: logo, base: base).map { NSImage(cgImage: $0, size: NSSize(width: 112, height: 112)) }
         }
     }
 
@@ -357,11 +414,20 @@ struct LogoSheet: View {
     }
 
     private func runSearch() async {
-        guard let site, site != searchedSite || found.isEmpty else { return }
+        guard let site else {
+            // A name with no website to guess: forget logos from an earlier one.
+            withAnimation(.easeOut(duration: 0.2)) {
+                if case .found = choice { choice = accountName.isEmpty ? nil : .placeholder(.initials(0)) }
+                found = []
+                searchedSite = nil
+            }
+            return
+        }
+        guard site != searchedSite || found.isEmpty else { return }
         searching = true
         let results = (try? await LogoFetcher.candidates(site)) ?? []
         guard !Task.isCancelled else { return }
-        withAnimation(.snappy) {
+        withAnimation(.easeOut(duration: 0.2)) {
             found = results
             searchedSite = site
             searching = false
@@ -398,18 +464,29 @@ struct LogoSheet: View {
     }
 
     private func save() {
-        guard let logo else { return }
         if let account {
-            model.changeLogo(account, to: logo)
+            let change: Model.LogoEdit = switch choice {
+            case .plain: savedLogo == nil ? .keep : .remove
+            case .custom where custom === savedLogo: .keep
+            default: logo.map { .set($0) } ?? .keep
+            }
+            model.edit(account, title: name, logo: change, website: website)
             dismiss()
-        } else if model.add(name: name, providers: providers, logo: logo) {
-            dismiss()
+            return
         }
+        guard let logo else { return }
+        // With both Dock options on, the new launcher has joined the Dock already;
+        // otherwise the main window goes on to its Dock page.
+        let dockDone = model.inDock && model.folderInDock
+        guard model.add(name: name, providers: providers, logo: logo, website: website.trimmingCharacters(in: .whitespaces)) else { return }
+        dismiss()
+        if offersDock, !dockDone { model.showingDockOptions = true }
     }
 }
 
 private enum LogoChoice: Hashable {
-    case found(Int), placeholder(Placeholder), custom
+    /// `plain`: no logo, only for the first account, which is then the app itself.
+    case found(Int), placeholder(Placeholder), custom, plain
 
     var isInitials: Bool { initials != nil }
     var initials: Placeholder? {

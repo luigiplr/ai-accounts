@@ -35,13 +35,19 @@ Click **Add Account**, pick the app it's for, and type a name. For a company, th
 
 Then click **Open** and sign in.
 
+## Changing an account
+
+Choose **Edit…** from an account's **⋯** menu to change its name, logo or website, the first account's included. The first account starts out as **Personal**; call it Work if that's what it is. A new name moves only the launcher, so the Dock, Finder and Spotlight show it; the data folder and the sign-in stay where they were.
+
+The first account can have a logo too. It then runs from its own copy of the app, still on the usual data folder, so the Dock shows the badge while it's open. Pick **No logo** to go back to the plain app.
+
 ## Sign-in links
 
 Signing in through the browser (with Google, say) ends with a link (`claude://`, `codex://`, `kimi://`) that hands the login back to the app. When an app has more than one account, every copy is the same app, so macOS can't tell which one the link is for. AI Accounts takes that app's links and passes them on: straight to the account when only one is open, or with a quick "Open link in…" picker when there's more than one, the most recently opened at the top. While an app has just one account, its links go straight to it as usual.
 
 ## First run
 
-Setup takes a minute. It checks that Claude Desktop is installed, asks for one permission, and sets up the Dock.
+Setup takes a minute. It checks that Claude Desktop is installed, asks for one permission, helps you add accounts, and then sets up the Dock with them.
 
 <p align="center">
   <img src="screenshots/welcome.png" width="400" alt="Setup, step one: Your AI accounts, side by side">
@@ -55,7 +61,7 @@ That's the only permission. The app doesn't need Accessibility or Full Disk Acce
 
 ## The Dock
 
-**In the Dock** pins every account on the left of the Dock. **Folder by Downloads** adds them as a stack on the right, next to Downloads, one stack for each app. You'll find both in setup and at the bottom of the main window.
+**In the Dock** pins every account on the left of the Dock. **Folder by Downloads** adds them as a stack on the right, next to Downloads, one stack for each app. Setup offers both after you add accounts, and so does adding an account later when one of them is off. To change them any time, click the Dock button at the top of the main window, or choose **View → Dock Options…**.
 
 The launchers live in `~/Applications/AI Accounts`, in a folder for each app (`Claude`), so Spotlight and Launchpad find them too. They work without this app open. Launchers from an older version move into the `Claude` folder the first time this one opens, and their Dock tiles move with them.
 
@@ -63,7 +69,7 @@ The launchers live in `~/Applications/AI Accounts`, in a folder for each app (`C
 
 Download `ai-accounts-mac.dmg` from the [latest release](https://github.com/luigiplr/ai-accounts/releases/latest), open it, and drag **AI Accounts** to Applications. The same app comes as `ai-accounts-mac.zip` too. Releases are signed with a Developer ID and notarized by Apple. You also need [Claude Desktop](https://claude.ai/download).
 
-**Personal** uses Claude's usual data folder, so if you're signed in already, you stay signed in.
+The first account, **Personal** until you rename it, uses Claude's usual data folder, so if you're signed in already, you stay signed in.
 
 To build it yourself, you need Apple's Command Line Tools (`xcode-select --install`):
 
@@ -76,7 +82,7 @@ open "build/AI Accounts.app"
 
 ## How it works
 
-Claude Desktop keeps everything in one data folder. Each extra account gets its own, `~/Library/Application Support/Claude-<name>`, which the app passes to Claude with Electron's `--user-data-dir`.
+Claude Desktop keeps everything in one data folder. Each extra account gets its own, `~/Library/Application Support/Claude-<name>` after the name it was added with (renaming it later doesn't move it), which the app passes to Claude with Electron's `--user-data-dir`.
 
 ChatGPT works the same way, with one more folder. Its sign-in lives in its Codex home (`~/.codex` normally), so each extra account gets `~/Library/Application Support/Codex-<name>` for the app and a `codex-home` folder inside it for the sign-in.
 
@@ -88,13 +94,13 @@ The Dock shows a running app's own icon, so each extra account runs from its own
 
 - ChatGPT means OpenAI's current Mac app, with ChatGPT and Codex in one. The older app, now called ChatGPT Classic, keeps one sign-in per Mac user, so it isn't supported.
 - ChatGPT accounts share a few things that belong to the Mac's user: the app's settings, its logs, and its computer-use service. Sign in to one account at a time, since signing in waits on one local port.
-- Claude turns off its local pairing feature for any data folder but the default, so it only works in Personal.
+- Claude turns off its local pairing feature for any data folder but the default, so it only works in the first account.
 - Claude makes itself the handler for `claude://` links each time it starts. The launchers take the links back a few seconds later. If you open Claude some other way, links go to that Claude until you next use a launcher or open this app.
 - Mac only.
 
 ## Remove
 
-Remove an account from its **⋯** menu. Its launcher, Dock icon and copy of the app go with it, and an app left with no accounts loses its folder and Dock stack. Keep the data and you can add the account back later with the same name, still signed in, or move it to the Trash.
+Remove an account from its **⋯** menu. Its launcher, Dock icon and copy of the app go with it, and an app left with no accounts loses its folder and Dock stack. Keep the data and you can add the account back later under the name it was first added with, still signed in, or move it to the Trash. The first account can't be removed.
 
 To remove everything, choose **Uninstall AI Accounts…** from the app menu. It takes away every launcher, copy, Dock icon and stack, gives sign-in links back to the apps, and, if you choose, moves the extra accounts' data to the Trash. Then drag AI Accounts to the Trash.
 

@@ -33,47 +33,44 @@ struct MainView: View {
     @EnvironmentObject var model: Model
     @EnvironmentObject var updater: Updater
     // `-ScreenshotAddSheet YES` opens the add sheet at launch, and
-    // `-ScreenshotEditLogo <name>` an account's logo sheet (scripts/screenshots.sh).
+    // `-ScreenshotEdit <name>` an account's edit sheet, and `-ScreenshotDock YES` the
+    // Dock options (scripts/screenshots.sh).
     @State private var adding = UserDefaults.standard.bool(forKey: "ScreenshotAddSheet")
-    @State private var demoInDock = false
-    @State private var demoFolder = false
+    /// The app the add sheet starts with, when it was opened from that app's card.
+    @State private var addingFor: Provider?
     @State private var editing: Account?
 
+    /// The right-hand column's trailing edge.
+    private let edge: CGFloat = 28
+
+    /// The account list, or the Dock page in its place (after adding an account,
+    /// from the Dock button, or from View, Dock Options…), sliding in from the right.
     var body: some View {
-        HStack(spacing: 0) {
-            hero
-                .frame(width: 360)
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.trailing, 36)
-                .padding(.top, 44)
-                .padding(.bottom, 28)
-        }
-        .overlay(alignment: .topTrailing) {
-            HStack(spacing: 8) {
-                if case .ready(let version) = updater.state {
-                    Button { updater.installAndRelaunch() } label: {
-                        Label("Update to \(version)", systemImage: "arrow.down.circle.fill")
-                    }
-                    .buttonStyle(PillButtonStyle(prominent: true))
-                    .help("Restarts with the new version")
-                    .transition(.scale.combined(with: .opacity))
+        ZStack {
+            if model.showingDockOptions {
+                DockPage { withAnimation(.snappy(duration: 0.35)) { model.showingDockOptions = false } }
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else {
+                HStack(spacing: 0) {
+                    hero
+                        .frame(width: 360)
+                    content
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .padding(.trailing, edge)
+                        .padding(.top, 48)
+                        .padding(.bottom, 24)
                 }
-                // The launchers work without this window, so closing it is "done".
-                Button("Done") { NSApp.keyWindow?.performClose(nil) }
-                    .buttonStyle(PillButtonStyle())
-                    .keyboardShortcut("w", modifiers: .command)
+                .transition(.move(edge: .leading).combined(with: .opacity))
             }
-            .animation(.snappy, value: updater.state)
-            .padding(.top, 14)
-            .padding(.trailing, 18)
         }
-        .sheet(isPresented: $adding) { LogoSheet(account: nil) }
+        .animation(.snappy(duration: 0.35), value: model.showingDockOptions)
+        .sheet(isPresented: $adding) { LogoSheet(account: nil, provider: addingFor) }
         .sheet(item: $editing) { LogoSheet(account: $0) }
         .onAppear {
-            if let name = UserDefaults.standard.string(forKey: "ScreenshotEditLogo") {
-                editing = model.accounts.first { $0.name == name }
+            if let name = UserDefaults.standard.string(forKey: "ScreenshotEdit") {
+                editing = model.accounts.first { $0.title == name }
             }
+            if UserDefaults.standard.bool(forKey: "ScreenshotDock") { model.showingDockOptions = true }
         }
     }
 
@@ -122,62 +119,77 @@ struct MainView: View {
         return "\(openCount) of \(n) open"
     }
 
-    /// Providers with accounts. Their names head the list only when there's more than one.
-    private var sections: [Provider] { model.providersInUse }
+    /// The fade at each end of the list. The list is padded by as much, so a list
+    /// that fits never has a row under a fade.
+    private let fade: CGFloat = 16
 
     @ViewBuilder private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Accounts")
-                .font(.system(size: 34, weight: .semibold))
-                .foregroundStyle(.white)
-            Text("Each one has its own sign-in. Open as many as you like.")
-                .font(.system(size: 14))
-                .foregroundStyle(.white.opacity(0.65))
-                .padding(.top, 6)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Accounts")
+                        .font(.system(size: 30, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Text("Each one has its own sign-in.")
+                        .font(.system(size: 13.5))
+                        .foregroundStyle(.white.opacity(0.65))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                if case .ready(let version) = updater.state {
+                    Button { updater.installAndRelaunch() } label: {
+                        Label("Update to \(version)", systemImage: "arrow.down.circle.fill")
+                    }
+                    .buttonStyle(PillButtonStyle(prominent: true))
+                    .help("Restarts with the new version")
+                    .transition(.scale.combined(with: .opacity))
+                }
+                if model.hasApp {
+                    Button { model.showingDockOptions = true } label: {
+                        Image(systemName: "dock.rectangle")
+                    }
+                    .buttonStyle(PillButtonStyle())
+                    .help("Dock options")
+                    .accessibilityLabel("Dock options")
+                    Button { add(nil) } label: {
+                        Label("Add", systemImage: "plus")
+                    }
+                    .buttonStyle(PillButtonStyle())
+                    .keyboardShortcut("n", modifiers: .command)
+                    .help("Add an account (⌘N)")
+                }
+                // No Done here: the launchers work without this window, and its close
+                // button and ⌘W close it.
+            }
+            .animation(.snappy, value: updater.state)
 
             if model.hasApp {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(sections) { provider in
-                            if sections.count > 1 {
-                                SectionLabel(provider: provider)
-                                    .padding(.top, provider == sections.first ? 0 : 6)
-                            }
-                            ForEach(model.accounts.filter { $0.provider == provider }) { account in
-                                AccountRow(account: account, running: model.isRunning(account), editLogo: { editing = account })
-                            }
+                    VStack(alignment: .leading, spacing: 16) {
+                        ForEach(model.providersInUse) { provider in
+                            ProviderCard(provider: provider,
+                                         accounts: model.accounts.filter { $0.provider == provider },
+                                         edit: { editing = $0 },
+                                         add: { add(provider) })
+                                .transition(.opacity)
                         }
                     }
-                    .padding(.top, 2)
-                    // Room under the last row, so the fade below only covers rows
-                    // when the list runs on past the window.
-                    .padding(.bottom, 22)
+                    .padding(.vertical, fade)
+                    .animation(.snappy(duration: 0.3), value: model.accounts.map(\.id))
                 }
                 .scrollIndicators(.never)
                 .scrollBounceBehavior(.basedOnSize)
-                // The list takes whatever height the window gives it.
-                .frame(maxHeight: .infinity, alignment: .top)
-                .layoutPriority(1)
+                // Rows past either end fade out, so it's clear the list goes on.
                 .mask {
                     VStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: fade)
                         Rectangle()
-                        LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
-                            .frame(height: 22)
+                        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: fade)
                     }
                 }
-                .padding(.top, 18)
-
-                Button { adding = true } label: {
-                    Label("Add Account", systemImage: "plus")
-                }
-                .buttonStyle(PillButtonStyle())
-                .keyboardShortcut("n", modifiers: .command)
-                .help("Add an account (⌘N)")
-                .padding(.top, 14)
-
-                Spacer(minLength: 16)
-                dockSettings
+                .frame(maxHeight: .infinity)
+                .padding(.top, 8)
+                .padding(.bottom, -fade) // the last fade runs to the window's padding
             } else {
                 MissingApps()
                     .padding(.top, 24)
@@ -186,26 +198,43 @@ struct MainView: View {
         }
     }
 
-    /// True when the rows don't all fit.
+    private func add(_ provider: Provider?) {
+        addingFor = provider
+        adding = true
+    }
+}
 
-    private var dockSettings: some View {
-        // For scripts/screenshots.sh, without touching the real Dock:
-        // `-ScreenshotDockOn YES` shows both on; `-ScreenshotDemo YES` plays them switching on.
-        let still = UserDefaults.standard.bool(forKey: "ScreenshotDockOn")
-        let demo = UserDefaults.standard.bool(forKey: "ScreenshotDemo")
-        return DockOptionCards(
-            accounts: model.accounts,
-            inDock: still ? .constant(true) : demo ? $demoInDock : .init(get: { model.inDock }, set: { model.setInDock($0) }),
-            folder: still ? .constant(true) : demo ? $demoFolder : .init(get: { model.folderInDock }, set: { model.setFolderInDock($0) }),
-            compact: true
-        )
-        .task {
-            guard demo else { return }
-            try? await Task.sleep(for: .milliseconds(1200))
-            demoInDock = true
-            try? await Task.sleep(for: .milliseconds(1600))
-            demoFolder = true
+/// One app's accounts as an inset-grouped list: its name above, then one glass card
+/// with a row per account and a last row to add another.
+private struct ProviderCard: View {
+    let provider: Provider
+    let accounts: [Account]
+    let edit: (Account) -> Void
+    let add: () -> Void
+    @EnvironmentObject var model: Model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionLabel(provider: provider)
+            VStack(spacing: 0) {
+                ForEach(Array(accounts.enumerated()), id: \.element.id) { i, account in
+                    AccountRow(account: account, running: model.isRunning(account), edit: { edit(account) })
+                        .overlay(alignment: .top) { if i > 0 { Hairline().padding(.leading, AccountRow.textInset) } }
+                        .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
+                }
+                AddRow(provider: provider, action: add)
+                    .overlay(alignment: .top) { Hairline().padding(.leading, AccountRow.textInset) }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .glass(radius: 14)
         }
+    }
+}
+
+/// A divider between rows: half a point, so it reads as a line, not a border.
+private struct Hairline: View {
+    var body: some View {
+        Rectangle().fill(.white.opacity(0.1)).frame(height: 0.5)
     }
 }
 
@@ -219,10 +248,38 @@ private struct SectionLabel: View {
                 .font(.system(size: 11.5, weight: .semibold))
                 .textCase(.uppercase)
                 .tracking(0.6)
-                .foregroundStyle(.white.opacity(0.6))
+                .foregroundStyle(.white.opacity(0.65))
         }
-        .padding(.leading, 4)
+        .padding(.leading, 12)
         .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The last row of a provider's card: adds an account for that app.
+private struct AddRow: View {
+    let provider: Provider
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: AccountRow.spacing) {
+                Image(systemName: "plus")
+                    .font(.system(size: 12, weight: .semibold))
+                    .frame(width: AccountRow.iconSize)
+                Text("Add \(provider.name) account")
+                    .font(.system(size: 12.5, weight: .medium))
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(.white.opacity(hovering ? 0.9 : 0.6))
+            .padding(.horizontal, AccountRow.padding)
+            .frame(height: 40)
+            .background(Rectangle().fill(.white.opacity(hovering ? 0.06 : 0)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: hovering)
     }
 }
 
@@ -252,19 +309,23 @@ struct AccountRow: View {
     @EnvironmentObject var model: Model
     let account: Account
     let running: Bool
-    let editLogo: () -> Void
+    let edit: () -> Void
     @State private var confirmingRemove = false
     @State private var hovering = false
 
+    /// Shared with the card's add row and dividers, so their edges line up.
+    static let padding: CGFloat = 12, iconSize: CGFloat = 40, spacing: CGFloat = 12
+    static var textInset: CGFloat { padding + iconSize + spacing }
+
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Self.spacing) {
             Image(nsImage: account.icon)
                 .resizable()
                 .interpolation(.high)
-                .frame(width: 38, height: 38)
+                .frame(width: Self.iconSize, height: Self.iconSize)
                 .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(account.name)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(account.title)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -272,17 +333,20 @@ struct AccountRow: View {
                     StatusDot(on: running)
                     Text(running ? "Open" : account.isPersonal ? "Your usual sign-in" : "Closed")
                         .font(.system(size: 11.5))
-                        .foregroundStyle(.white.opacity(0.6))
+                        .foregroundStyle(.white.opacity(0.65))
+                        .lineLimit(1)
                 }
+                .animation(.easeOut(duration: 0.2), value: running)
             }
             Spacer(minLength: 8)
-            Button(running ? "Show" : "Open") { model.open(account) }
-                .buttonStyle(PillButtonStyle(prominent: !running && hovering))
-                .help(running ? "Bring \(account.provider.name) \(account.name) forward" : "Open \(account.provider.name) \(account.name)")
+            // The same width open or closed, so nothing moves when it opens.
+            Button { model.open(account) } label: {
+                Text(running ? "Show" : "Open").frame(minWidth: 36)
+            }
+            .buttonStyle(PillButtonStyle(prominent: hovering))
+            .help(running ? "Bring \(account.provider.name) \(account.title) forward" : "Open \(account.provider.name) \(account.title)")
             Menu {
-                if !account.isPersonal {
-                    Button("Change Logo…", action: editLogo)
-                }
+                Button("Edit…", action: edit)
                 Button("Show Data in Finder") { model.showData(account) }
                 if running {
                     Button("Quit") { model.quit(account) }
@@ -299,22 +363,25 @@ struct AccountRow: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .help("More")
-            .accessibilityLabel("More for \(account.name)")
+            .accessibilityLabel("More for \(account.title)")
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .glass(radius: 14, highlighted: hovering)
+        .padding(.horizontal, Self.padding)
+        .padding(.vertical, 8)
+        .background(Rectangle().fill(.white.opacity(hovering ? 0.06 : 0)))
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .animation(.easeOut(duration: 0.15), value: hovering)
         .onTapGesture(count: 2) { model.open(account) }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(account.provider.name) \(account.name), \(running ? "open" : "closed")")
-        .confirmationDialog("Remove \(account.name)?", isPresented: $confirmingRemove) {
+        .accessibilityLabel("\(account.provider.name) \(account.title), \(running ? "open" : "closed")")
+        .confirmationDialog("Remove \(account.title)?", isPresented: $confirmingRemove) {
             Button("Remove") { model.remove(account, deleteData: false) }
             Button("Remove and Move Data to Trash", role: .destructive) { model.remove(account, deleteData: true) }
         } message: {
-            Text("Keep the data and you can add it back later, still signed in.")
+            // Adding it back finds the data by the name it was first added under.
+            Text(account.key == account.title
+                 ? "Keep the data and you can add it back later, still signed in."
+                 : "Keep the data and you can add it back later as \(account.key), still signed in.")
         }
     }
 }

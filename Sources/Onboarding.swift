@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The first-run walkthrough: what the app does, what it needs, the Dock, and a
-/// first account. Shown again from the app menu's "Setup Assistant…".
+/// The first-run walkthrough: what the app does, what it needs, the accounts, and
+/// then the Dock, which shows the accounts just added. Shown again from the app
+/// menu's "Setup Assistant…".
 struct OnboardingView: View {
     @EnvironmentObject var model: Model
     let finish: () -> Void
@@ -28,8 +29,8 @@ struct OnboardingView: View {
                     switch page {
                     case 0: welcome
                     case 1: requirements
-                    case 2: dock
-                    default: firstAccount
+                    case 2: firstAccount
+                    default: dock
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -42,9 +43,8 @@ struct OnboardingView: View {
             .padding(.top, 64)
             .padding(.bottom, 28)
         }
-        .sheet(isPresented: $adding, onDismiss: {
-            if model.accounts.count > countBeforeAdding { finish() }
-        }) { LogoSheet(account: nil, provider: addingFor) }
+        // The Dock is the next step here, so the sheet closes after adding.
+        .sheet(isPresented: $adding) { LogoSheet(account: nil, provider: addingFor, offersDock: false) }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             // Back from System Settings: check again.
             if page == 1, appManagement == .blocked { recheck() }
@@ -57,8 +57,8 @@ struct OnboardingView: View {
         switch page {
         case 0: HeroStack(icons: [NSApp.applicationIconImage], size: 170)
         case 1: PermissionHero(allowed: appManagement == .allowed)
-        case 2: Orb(symbol: "dock.rectangle", tint: Color(red: 0.45, green: 0.50, blue: 0.95))
-        default: HeroStack(icons: SampleIcons.work.reversed(), size: 140, trailingPlus: true)
+        case 2: HeroStack(icons: SampleIcons.work.reversed(), size: 140, trailingPlus: true)
+        default: Orb(symbol: "dock.rectangle", tint: Color(red: 0.45, green: 0.50, blue: 0.95))
         }
     }
 
@@ -130,9 +130,10 @@ struct OnboardingView: View {
 
     private var dock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title("Your Dock")
+            title("Add to your Dock?")
             subtitle("You can change these any time.")
-            DockOptionCards(accounts: nil, inDock: $dockApps, folder: $dockFolder)
+            // The accounts just added, or made-up ones when there are none yet.
+            DockOptionCards(accounts: model.accounts.isEmpty ? nil : model.accounts, inDock: $dockApps, folder: $dockFolder)
             .padding(.top, 26)
             note("The Dock reloads for a second when these change.")
         }
@@ -143,9 +144,9 @@ struct OnboardingView: View {
 
     private var firstAccount: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title(hasAdded ? "You're all set" : "Add your first account")
+            title(hasAdded ? "Your accounts" : "Add your first account")
             subtitle(hasAdded
-                     ? "Your accounts are ready. Add more any time."
+                     ? "They're ready. Add more any time."
                      : "Personal is the sign-in you use now. Add one for work or a client.")
             // Only what works: each app that has accounts or can have them.
             VStack(spacing: 8) {
@@ -197,7 +198,7 @@ struct OnboardingView: View {
                     .buttonStyle(PillButtonStyle(large: true))
             }
             Button(primaryTitle, action: next)
-                .buttonStyle(PillButtonStyle(prominent: !(page == 3 && !hasAdded), large: true))
+                .buttonStyle(PillButtonStyle(prominent: !(page == 2 && !hasAdded), large: true))
                 .keyboardShortcut(.defaultAction)
                 .disabled(page == 1 && (!model.hasApp || appManagement == .checking))
         }
@@ -207,8 +208,8 @@ struct OnboardingView: View {
         switch page {
         case 0: "Get Started"
         case 1: appManagement == .blocked ? "Open Settings" : appManagement == .checking ? "Checking…" : "Continue"
-        case 2: "Continue"
-        default: hasAdded ? "Done" : "Skip for Now"
+        case 2: hasAdded ? "Continue" : "Skip for Now"
+        default: "Done"
         }
     }
 
@@ -216,11 +217,9 @@ struct OnboardingView: View {
         switch page {
         case 1 where appManagement == .blocked:
             NSWorkspace.shared.open(AppManagement.settingsURL)
-        case 2:
+        case 3:
             if dockApps != model.inDock { model.setInDock(dockApps) }
             if dockFolder != model.folderInDock { model.setFolderInDock(dockFolder) }
-            go(3)
-        case 3:
             finish()
         default:
             go(page + 1)
@@ -348,6 +347,7 @@ private struct ProviderRow: View {
                             .frame(width: 26, height: 26)
                             .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                             .zIndex(Double(-i))
+                            .help(account.title)
                     }
                     if accounts.count > 4 {
                         Text("+\(accounts.count - 4)")

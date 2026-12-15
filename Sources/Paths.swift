@@ -24,11 +24,14 @@ enum Paths {
         launchers.appending(path: provider.name, directoryHint: .isDirectory)
     }
 
+    /// Where a launcher showing this title goes. A renamed account's launcher is
+    /// found by its key instead (`Launcher.url(for:provider:)`).
     static func launcher(named name: String, provider: Provider) -> URL {
         folder(provider).appending(path: "\(provider.name) \(name).app", directoryHint: .isDirectory)
     }
 
-    /// An account's own copy of its app, which wears the account's badge.
+    /// An account's own copy of its app, which wears the account's badge. Named by
+    /// the account's key, so it never moves.
     static func clone(named name: String, provider: Provider) -> URL {
         instances.appending(path: "\(provider.name) \(name).app", directoryHint: .isDirectory)
     }
