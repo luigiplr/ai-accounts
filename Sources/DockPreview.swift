@@ -1,0 +1,213 @@
+import SwiftUI
+
+/// The two Dock options as small cards, each with a live miniature of the Dock
+/// showing what the option does: icons hopping into the Dock, or a stack by
+/// Downloads that fans out like the real one.
+struct DockOptionCards: View {
+    let icons: [NSImage]
+    var names: [String] = []
+    @Binding var inDock: Bool
+    @Binding var folder: Bool
+    var compact = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            card(title: "In the Dock", detail: "An icon per account", on: $inDock) {
+                PinnedPreview(icons: icons, on: inDock)
+            }
+            card(title: "Folder by Downloads", detail: "All of them in a stack", on: $folder) {
+                StackPreview(icons: icons, names: names, on: folder)
+            }
+        }
+    }
+
+    private func card<Preview: View>(title: String, detail: String, on: Binding<Bool>,
+                                     @ViewBuilder preview: () -> Preview) -> some View {
+        VStack(alignment: .leading, spacing: compact ? 8 : 10) {
+            preview()
+                .frame(maxWidth: .infinity)
+                .frame(height: compact ? 62 : 78, alignment: .bottom)
+            HStack(alignment: .center, spacing: 8) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white)
+                    Text(detail).font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
+                }
+                Spacer(minLength: 4)
+                Toggle(title, isOn: on)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .tint(Theme.teal)
+            }
+        }
+        .padding(12)
+        .glass(radius: 14, highlighted: on.wrappedValue)
+        .contentShape(Rectangle())
+        .onTapGesture { on.wrappedValue.toggle() }
+        .animation(.easeOut(duration: 0.2), value: on.wrappedValue)
+    }
+}
+
+/// A slice of Dock. Other apps are blank tiles; the accounts hop in when on.
+private struct PinnedPreview: View {
+    let icons: [NSImage]
+    let on: Bool
+    private let tile: CGFloat = 22
+
+    var body: some View {
+        MiniDock {
+            ForEach(0..<2, id: \.self) { _ in OtherApp(size: tile) }
+            ForEach(Array(icons.prefix(3).enumerated()), id: \.offset) { i, icon in
+                ZStack {
+                    RoundedRectangle(cornerRadius: tile * 0.24, style: .continuous)
+                        .strokeBorder(.white.opacity(on ? 0 : 0.3), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+                    Image(nsImage: icon)
+                        .resizable()
+                        .interpolation(.high)
+                        .scaleEffect(on ? 1.12 : 0.4)
+                        .opacity(on ? 1 : 0)
+                        .offset(y: on ? 0 : -18)
+                        .animation(.spring(response: 0.42, dampingFraction: 0.58).delay(on ? Double(i) * 0.08 : 0), value: on)
+                }
+                .frame(width: tile, height: tile)
+                .overlay(alignment: .bottom) {
+                    // The running dot, for the first one: it's open.
+                    if i == 0 {
+                        Circle().fill(.white.opacity(on ? 0.85 : 0)).frame(width: 3, height: 3).offset(y: 5)
+                    }
+                }
+            }
+            ForEach(0..<1, id: \.self) { _ in OtherApp(size: tile) }
+        }
+    }
+}
+
+/// The right end of the Dock: Downloads, then the accounts as a stack that fans
+/// out on hover, and once when switched on.
+private struct StackPreview: View {
+    let icons: [NSImage]
+    let names: [String]
+    let on: Bool
+    @State private var fanned = false
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let tile: CGFloat = 22
+
+    var body: some View {
+        MiniDock {
+            OtherApp(size: tile)
+            Rectangle().fill(.white.opacity(0.25)).frame(width: 1, height: tile * 0.9)
+            Image(systemName: "arrow.down.circle.fill")
+                .font(.system(size: tile * 0.62))
+                .foregroundStyle(.white, Color(red: 0.25, green: 0.55, blue: 0.95))
+                .frame(width: tile, height: tile)
+                .background(RoundedRectangle(cornerRadius: tile * 0.24, style: .continuous).fill(Color(red: 0.36, green: 0.62, blue: 0.98).opacity(0.35)))
+            stack
+            Image(systemName: "trash.fill")
+                .font(.system(size: tile * 0.5))
+                .foregroundStyle(.white.opacity(0.45))
+                .frame(width: tile, height: tile)
+        }
+        .onHover { h in
+            hovering = h
+            fan(h && on)
+        }
+        .onChange(of: on) { _, now in
+            guard now, !hovering else { fan(false); return }
+            fan(true)
+            Task {
+                try? await Task.sleep(for: .milliseconds(1500))
+                if !hovering { fan(false) }
+            }
+        }
+    }
+
+    private var stack: some View {
+        let shown = Array(icons.prefix(3))
+        // Fanned, the items rise in an arc that bends left, each with its name
+        // beside it, and "Open in Finder" on top, like the real stack.
+        let count = shown.count + 1
+        return ZStack(alignment: .bottom) {
+            RoundedRectangle(cornerRadius: tile * 0.24, style: .continuous)
+                .strokeBorder(.white.opacity(on ? 0 : 0.3), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+                .frame(width: tile, height: tile)
+            fanItem(level: count, label: "Open in Finder") {
+                Image(systemName: "arrowshape.turn.up.right.fill")
+                    .font(.system(size: tile * 0.42))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(width: tile, height: tile)
+                    .background(Circle().fill(.white.opacity(0.25)))
+            }
+            .opacity(fanned ? 1 : 0)
+            ForEach(Array(shown.enumerated()), id: \.offset) { i, icon in
+                fanItem(level: shown.count - i, label: names.indices.contains(i) ? "Claude \(names[i])" : "") {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: tile, height: tile)
+                        .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+                }
+                .rotationEffect(.degrees(fanned ? 0 : Double(i - 1) * 6))
+                .offset(x: fanned ? 0 : CGFloat(i - 1) * 1.5)
+                .scaleEffect(on ? 1 : 0.4, anchor: .bottom)
+                .opacity(on ? 1 : 0)
+                .zIndex(Double(i))
+            }
+        }
+        .frame(width: tile, height: tile)
+        .zIndex(10)
+        .animation(.spring(response: 0.45, dampingFraction: 0.72), value: fanned)
+        .animation(.spring(response: 0.4, dampingFraction: 0.65), value: on)
+    }
+
+    /// One item of the fan: `level` 1 sits just above the Dock.
+    private func fanItem<Icon: View>(level: Int, label: String, @ViewBuilder icon: () -> Icon) -> some View {
+        let n = CGFloat(level)
+        return icon()
+            .overlay(alignment: .trailing) {
+                Text(label)
+                    .font(.system(size: 7.5, weight: .medium))
+                    .foregroundStyle(Color(white: 0.15))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(.white.opacity(0.92)).shadow(color: .black.opacity(0.2), radius: 2, y: 1))
+                    .offset(x: -(tile + 4))
+                    .opacity(fanned && !label.isEmpty ? 1 : 0)
+                    .scaleEffect(fanned ? 1 : 0.6, anchor: .trailing)
+            }
+            .rotationEffect(.degrees(fanned ? -Double(n) * 3 : 0), anchor: .bottomTrailing)
+            .offset(x: fanned ? -n * n * 1.6 : 0, y: fanned ? -n * (tile + 7) : 0)
+            .animation(.spring(response: 0.42, dampingFraction: 0.72).delay(fanned ? Double(level) * 0.03 : 0), value: fanned)
+    }
+
+    private func fan(_ open: Bool) {
+        guard !reduceMotion else { return }
+        fanned = open
+    }
+}
+
+private struct MiniDock<Content: View>: View {
+    @ViewBuilder let content: Content
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 6) { content }
+            .padding(.horizontal, 8)
+            .padding(.top, 6)
+            .padding(.bottom, 7)
+            .background {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(.white.opacity(0.1))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 1))
+            }
+    }
+}
+
+private struct OtherApp: View {
+    let size: CGFloat
+    var body: some View {
+        RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+            .fill(.white.opacity(0.16))
+            .frame(width: size, height: size)
+    }
+}

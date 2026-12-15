@@ -11,14 +11,27 @@ import CoreServices
 ///   folder can damage it, so a launcher brings a running copy forward instead.
 /// - A running app's Dock tile shows its own bundle's icon. So each extra account runs
 ///   from an APFS clone of Claude.app (near-zero extra disk) carrying the badge as its
-///   Finder icon; Claude's signed contents are never changed. The clone is remade when
-///   Claude.app is newer, and the badge is put back if an update to the clone drops it.
+///   Finder icon; Claude's signed contents are never changed. This app makes the clone,
+///   remakes it when Claude.app is newer, and puts the badge back if an update drops it.
 enum Launcher {
     static let personalName = "Personal"
 
     /// Brings a running instance forward by pid. Needs no permissions.
     private static let activate = #"function run(a){ObjC.import("AppKit");$.NSRunningApplication.runningApplicationWithProcessIdentifier(+a[0]).activateWithOptions(3)}"#
-    private static let setIcon = #"function run(a){ObjC.import("AppKit");$.NSWorkspace.sharedWorkspace.setIconForFileOptions($.NSImage.alloc.initWithContentsOfFile(a[0]),a[1],0)}"#
+
+    /// This app's own link scheme: a launcher hands an account over with
+    /// accounts-for-claude://open?account=<name> when its copy needs preparing.
+    static let scheme = "accounts-for-claude"
+
+    /// Takes Claude's links back a few seconds after Claude starts (Router), in the
+    /// background so the launcher can exit.
+    private static var reclaim: String {
+        "( /bin/sleep 6; /usr/bin/osascript -l JavaScript -e '\(Router.reclaimScript)' ) >/dev/null 2>&1 &"
+    }
+
+    // The scripts never change an app bundle. macOS asks for App Management on
+    // behalf of whatever does, and for a script that would be "bash". Copying
+    // Claude and badging the copy happen in this app instead (prepareClone).
 
     static func personalScript(claude: URL) -> String {
         """
@@ -26,33 +39,60 @@ enum Launcher {
         # Made by Accounts for Claude Desktop. Opens Claude on its default data folder.
         pid=$(/bin/ps -axo pid=,command= | /usr/bin/grep -E '/Contents/MacOS/Claude( |$)' | /usr/bin/grep -v -e '--user-data-dir' -e grep | /usr/bin/awk '{print $1; exit}')
         [ -n "$pid" ] && exec /usr/bin/osascript -l JavaScript -e '\(activate)' "$pid"
+        \(reclaim)
         exec /usr/bin/open -n -a \(shellQuote(claude.path))
 
         """
     }
 
     static func accountScript(name: String, claude: URL) -> String {
-        """
+        let query = name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? name
+        return """
         #!/bin/bash
         # Made by Accounts for Claude Desktop. Opens Claude for the \(name) account,
-        # from a clone of Claude.app that carries this account's badge icon.
+        # from its own copy of Claude.app, which carries this account's badge.
         data=\(shellQuote(Paths.data(named: name).path))
         src=\(shellQuote(claude.path))
         dst=\(shellQuote(Paths.clone(named: name).path))
-        icon="$(cd "$(dirname "$0")/../Resources" && pwd)/AppIcon.icns"
         pid=$(/usr/bin/pgrep -f -- "/Contents/MacOS/Claude --user-data-dir=$data\\$" | /usr/bin/head -1)
         [ -n "$pid" ] && exec /usr/bin/osascript -l JavaScript -e '\(activate)' "$pid"
+        \(reclaim)
         ver() { /usr/bin/defaults read "$1/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null; }
         s=$(ver "$src"); d=$(ver "$dst")
-        if [ -z "$d" ] || [ "$(printf '%s\\n%s\\n' "$s" "$d" | /usr/bin/sort -V | /usr/bin/tail -1)" != "$d" ]; then
-          /bin/mkdir -p "$(dirname "$dst")" && /bin/rm -rf "$dst" && /bin/cp -cR "$src" "$dst"
+        if [ -n "$d" ] && [ -e "$dst/Icon"$'\\r' ] && [ "$(printf '%s\\n%s\\n' "$s" "$d" | /usr/bin/sort -V | /usr/bin/tail -1)" = "$d" ]; then
+          exec /usr/bin/open -n -a "$dst" --args --user-data-dir="$data"
         fi
-        if [ ! -e "$dst/Icon"$'\\r' ]; then
-          /usr/bin/osascript -l JavaScript -e '\(setIcon)' "$icon" "$dst" >/dev/null
-        fi
-        exec /usr/bin/open -n -a "$dst" --args --user-data-dir="$data"
+        # The copy is missing, out of date or lost its badge: the app prepares it.
+        /usr/bin/open "\(scheme)://open?account=\(query)" 2>/dev/null && exit 0
+        # Without the app, open the account from Claude itself, unbadged.
+        exec /usr/bin/open -n -a "$src" --args --user-data-dir="$data"
 
         """
+    }
+
+    /// Makes sure the account's copy of Claude exists, is current and wears its
+    /// badge. Copying clones on APFS, so it's quick and takes no real space.
+    static func prepareClone(name: String) async throws -> URL {
+        guard let claude = Paths.claudeApp else { throw LauncherError.noClaude }
+        let clone = Paths.clone(named: name)
+        let fm = FileManager.default
+        func version(_ app: URL) -> String? {
+            NSDictionary(contentsOf: app.appending(path: "Contents/Info.plist"))?["CFBundleShortVersionString"] as? String
+        }
+        let src = version(claude), dst = version(clone)
+        let stale = dst == nil || (src.map { dst!.compare($0, options: .numeric) == .orderedAscending } ?? false)
+        if stale {
+            try await Task.detached(priority: .userInitiated) {
+                try fm.createDirectory(at: Paths.instances, withIntermediateDirectories: true)
+                if fm.fileExists(atPath: clone.path) { try fm.removeItem(at: clone) }
+                try fm.copyItem(at: claude, to: clone)
+            }.value
+        }
+        if !fm.fileExists(atPath: clone.appending(path: "Icon\r").path) {
+            let icns = Paths.launcher(named: name).appending(path: "Contents/Resources/AppIcon.icns")
+            NSWorkspace.shared.setIcon(NSImage(contentsOf: icns), forFile: clone.path)
+        }
+        return clone
     }
 
     /// True when the launcher's script or Info.plist isn't the one this version writes.

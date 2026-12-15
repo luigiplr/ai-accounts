@@ -8,8 +8,20 @@ struct AccountsForClaudeApp: App {
 
     var body: some Scene {
         Window("Accounts for Claude Desktop", id: "main") {
-            ContentView().environmentObject(model)
+            ContentView()
+                .environmentObject(model)
+                .onOpenURL { url in
+                    if url.scheme == Launcher.scheme {
+                        // A launcher handing over an account whose copy needs preparing.
+                        let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                            .queryItems?.first { $0.name == "account" }?.value
+                        if let name { model.open(named: name) }
+                    } else if Router.schemes.contains(url.scheme ?? "") {
+                        model.route(url)
+                    }
+                }
         }
+        .handlesExternalEvents(matching: ["*"])
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .commands {

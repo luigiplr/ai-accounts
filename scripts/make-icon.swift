@@ -1,6 +1,11 @@
-// Draws assets/AppIcon.icns: three app tiles fanned like a stack of profiles.
+// Draws assets/AppIcon.icns: three glossy app cards fanned out on the app's dusk
+// gradient, the front one wearing a small badge, which is what the app gives Claude's icon.
 // Run: swift scripts/make-icon.swift
 import AppKit
+
+func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> NSColor {
+    NSColor(srgbRed: CGFloat(hex >> 16 & 0xff) / 255, green: CGFloat(hex >> 8 & 0xff) / 255, blue: CGFloat(hex & 0xff) / 255, alpha: a)
+}
 
 func draw(_ px: Int) -> Data {
     let s = CGFloat(px)
@@ -11,62 +16,104 @@ func draw(_ px: Int) -> Data {
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
     let ctx = NSGraphicsContext.current!.cgContext
 
-    // The macOS icon body: a light rounded square.
+    // Body: the macOS icon shape, dusk gradient, warm glow low down, a lit top edge.
     let inset = s * 0.1
     let body = NSRect(x: inset, y: inset, width: s - 2 * inset, height: s - 2 * inset)
     let bodyPath = NSBezierPath(roundedRect: body, xRadius: body.width * 0.225, yRadius: body.width * 0.225)
     NSGraphicsContext.saveGraphicsState()
-    let lift = NSShadow()
-    lift.shadowOffset = NSSize(width: 0, height: -s * 0.01)
-    lift.shadowBlurRadius = s * 0.02
-    lift.shadowColor = NSColor(white: 0, alpha: 0.25)
-    lift.set()
-    NSGradient(colors: [NSColor(srgbRed: 0.99, green: 0.98, blue: 0.96, alpha: 1),
-                        NSColor(srgbRed: 0.93, green: 0.92, blue: 0.89, alpha: 1)])!.draw(in: bodyPath, angle: -90)
+    let drop = NSShadow()
+    drop.shadowOffset = NSSize(width: 0, height: -s * 0.012)
+    drop.shadowBlurRadius = s * 0.025
+    drop.shadowColor = NSColor(white: 0, alpha: 0.35)
+    drop.set()
+    NSGradient(colors: [rgb(0x5258C4), rgb(0x3A2A78), rgb(0x24163F)], atLocations: [0, 0.55, 1], colorSpace: .sRGB)!
+        .draw(in: bodyPath, angle: -90)
     NSGraphicsContext.restoreGraphicsState()
 
-    // Three tiles, back to front, rotated about a point below the body.
-    let tile = body.width * 0.42
-    let colors = [
-        NSColor(srgbRed: 0.36, green: 0.42, blue: 0.86, alpha: 1), // indigo
-        NSColor(srgbRed: 0.20, green: 0.62, blue: 0.55, alpha: 1), // teal
-        NSColor(srgbRed: 0.85, green: 0.47, blue: 0.34, alpha: 1), // clay
+    NSGraphicsContext.saveGraphicsState()
+    bodyPath.addClip()
+    NSGradient(colors: [rgb(0xE07A52, 0.7), rgb(0xE07A52, 0)])!
+        .draw(fromCenter: NSPoint(x: s / 2, y: body.minY + body.height * 0.12), radius: 0,
+              toCenter: NSPoint(x: s / 2, y: body.minY + body.height * 0.12), radius: body.width * 0.62, options: [])
+    NSGradient(colors: [rgb(0x9AA4FF, 0.35), rgb(0x9AA4FF, 0)])!
+        .draw(fromCenter: NSPoint(x: body.minX + body.width * 0.2, y: body.maxY), radius: 0,
+              toCenter: NSPoint(x: body.minX + body.width * 0.2, y: body.maxY), radius: body.width * 0.6, options: [])
+    NSGraphicsContext.restoreGraphicsState()
+
+    NSGraphicsContext.saveGraphicsState()
+    bodyPath.addClip()
+    let rim = NSBezierPath(roundedRect: body.insetBy(dx: s * 0.002, dy: s * 0.002), xRadius: body.width * 0.225, yRadius: body.width * 0.225)
+    rim.lineWidth = max(1, s * 0.004)
+    rgb(0xFFFFFF, 0.18).setStroke()
+    rim.stroke()
+    NSGraphicsContext.restoreGraphicsState()
+
+    // Cards, back to front, fanned about a point below the body.
+    let card = body.width * 0.44
+    let cardY = body.minY + body.height * 0.29
+    let cards: [(top: UInt32, bottom: UInt32, angle: CGFloat)] = [
+        (0x8E98FF, 0x5B62E0, 17),   // indigo
+        (0x5FD6BA, 0x2A9A82, -17),  // teal
+        (0xF7A47F, 0xD9653C, 0),    // clay, in front
     ]
-    let angles: [CGFloat] = [18, -18, 0]
-    let pivot = CGPoint(x: s / 2, y: body.minY + body.height * 0.10)
-    for (i, color) in colors.enumerated() {
+    let pivot = CGPoint(x: s / 2, y: body.minY - body.height * 0.05)
+    for (i, c) in cards.enumerated() {
         ctx.saveGState()
         ctx.translateBy(x: pivot.x, y: pivot.y)
-        ctx.rotate(by: angles[i] * .pi / 180)
+        ctx.rotate(by: c.angle * .pi / 180)
         ctx.translateBy(x: -pivot.x, y: -pivot.y)
-        let r = NSRect(x: s / 2 - tile / 2, y: body.minY + body.height * 0.31, width: tile, height: tile)
-        let path = NSBezierPath(roundedRect: r, xRadius: tile * 0.24, yRadius: tile * 0.24)
-        let shadow = NSShadow()
-        shadow.shadowOffset = NSSize(width: 0, height: -s * 0.012)
-        shadow.shadowBlurRadius = s * 0.03
-        shadow.shadowColor = NSColor(white: 0, alpha: 0.28)
+        let r = NSRect(x: s / 2 - card / 2, y: cardY, width: card, height: card)
+        let path = NSBezierPath(roundedRect: r, xRadius: card * 0.235, yRadius: card * 0.235)
+
         NSGraphicsContext.saveGraphicsState()
+        let shadow = NSShadow()
+        shadow.shadowOffset = NSSize(width: 0, height: -s * 0.016)
+        shadow.shadowBlurRadius = s * 0.035
+        shadow.shadowColor = NSColor(white: 0, alpha: 0.4)
         shadow.set()
-        color.setFill()
-        path.fill()
+        NSGradient(starting: rgb(c.top), ending: rgb(c.bottom))!.draw(in: path, angle: -90)
         NSGraphicsContext.restoreGraphicsState()
-        // A soft top light so each tile reads as an app icon.
-        NSGradient(colors: [NSColor(white: 1, alpha: 0.22), NSColor(white: 1, alpha: 0)])!.draw(in: path, angle: -90)
+
+        // Gloss on the top half and a hairline edge.
+        NSGraphicsContext.saveGraphicsState()
+        path.addClip()
+        NSGradient(colors: [NSColor(white: 1, alpha: 0.32), NSColor(white: 1, alpha: 0)])!
+            .draw(in: NSRect(x: r.minX, y: r.midY, width: r.width, height: r.height / 2), angle: -90)
+        NSGraphicsContext.restoreGraphicsState()
+        path.lineWidth = max(1, s * 0.003)
+        NSColor(white: 1, alpha: 0.28).setStroke()
+        path.stroke()
+
+        if i == cards.count - 1 {
+            // The front card: a person.
+            let config = NSImage.SymbolConfiguration(pointSize: card * 0.44, weight: .semibold)
+            let base = NSImage(systemSymbolName: "person.fill", accessibilityDescription: nil)!.withSymbolConfiguration(config)!
+            let glyph = NSImage(size: base.size, flipped: false) { g in
+                base.draw(in: g); NSColor.white.set(); g.fill(using: .sourceAtop); return true
+            }
+            glyph.draw(in: NSRect(x: r.midX - glyph.size.width / 2 - card * 0.04, y: r.midY - glyph.size.height / 2 + card * 0.03,
+                                  width: glyph.size.width, height: glyph.size.height))
+        }
+
+        // The front card wears a badge in its corner, as each account's icon does.
+        if i == cards.count - 1 {
+        let b = card * 0.36
+        let badge = NSRect(x: r.maxX - b * 0.78, y: r.minY - b * 0.22, width: b, height: b)
+        let badgePath = NSBezierPath(roundedRect: badge, xRadius: b * 0.26, yRadius: b * 0.26)
+        NSGraphicsContext.saveGraphicsState()
+        let bs = NSShadow()
+        bs.shadowOffset = NSSize(width: 0, height: -s * 0.006)
+        bs.shadowBlurRadius = s * 0.014
+        bs.shadowColor = NSColor(white: 0, alpha: 0.35)
+        bs.set()
+        NSGradient(starting: .white, ending: rgb(0xE9E6F2))!.draw(in: badgePath, angle: -90)
+        NSGraphicsContext.restoreGraphicsState()
+        let dot = badge.insetBy(dx: b * 0.27, dy: b * 0.27)
+        NSGradient(starting: rgb(0x5FD6BA), ending: rgb(0x2A9A82))!.draw(in: NSBezierPath(ovalIn: dot), angle: -90)
+        }
         ctx.restoreGState()
     }
 
-    // A person glyph on the front tile.
-    let front = NSRect(x: s / 2 - tile / 2, y: body.minY + body.height * 0.31, width: tile, height: tile)
-    let config = NSImage.SymbolConfiguration(pointSize: tile * 0.46, weight: .semibold)
-    let base = NSImage(systemSymbolName: "person.fill", accessibilityDescription: nil)!.withSymbolConfiguration(config)!
-    let glyph = NSImage(size: base.size, flipped: false) { r in
-        base.draw(in: r)
-        NSColor.white.set()
-        r.fill(using: .sourceAtop)
-        return true
-    }
-    glyph.draw(in: NSRect(x: front.midX - glyph.size.width / 2, y: front.midY - glyph.size.height / 2,
-                          width: glyph.size.width, height: glyph.size.height))
     NSGraphicsContext.restoreGraphicsState()
     return rep.representation(using: .png, properties: [:])!
 }

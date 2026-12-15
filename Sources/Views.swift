@@ -26,13 +26,23 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.load()
         }
+        .sheet(item: .init(get: { model.pendingLink.map(PendingLink.init) }, set: { if $0 == nil { model.pendingLink = nil } })) {
+            LinkPicker(url: $0.url)
+        }
     }
+}
+
+private struct PendingLink: Identifiable {
+    let url: URL
+    var id: String { url.absoluteString }
 }
 
 struct MainView: View {
     @EnvironmentObject var model: Model
     // `-ScreenshotAddSheet YES` opens the add sheet at launch (scripts/screenshots.sh).
     @State private var adding = UserDefaults.standard.bool(forKey: "ScreenshotAddSheet")
+    @State private var demoInDock = false
+    @State private var demoFolder = false
     @State private var editing: Account?
 
     var body: some View {
@@ -42,7 +52,7 @@ struct MainView: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .padding(.trailing, 36)
-                .padding(.top, 56)
+                .padding(.top, 44)
                 .padding(.bottom, 28)
         }
         .sheet(isPresented: $adding) { LogoSheet(account: nil) }
@@ -80,7 +90,7 @@ struct MainView: View {
             Text("Accounts")
                 .font(.system(size: 34, weight: .semibold))
                 .foregroundStyle(.white)
-            Text("Each one signs in on its own and can stay open beside the others.")
+            Text("Each one has its own sign-in. Open as many as you like.")
                 .font(.system(size: 14))
                 .foregroundStyle(.white.opacity(0.65))
                 .padding(.top, 6)
@@ -96,9 +106,9 @@ struct MainView: View {
                     .padding(.vertical, 2)
                 }
                 .scrollIndicators(.never)
-                .frame(maxHeight: 290)
+                .frame(maxHeight: 214)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 22)
+                .padding(.top, 18)
 
                 Button { adding = true } label: {
                     Label("Add Account", systemImage: "plus")
@@ -110,7 +120,7 @@ struct MainView: View {
                 dockSettings
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("This app opens Claude Desktop, so it needs to be installed first.")
+                    Text("Install Claude Desktop first.")
                         .foregroundStyle(.white.opacity(0.75))
                     HStack {
                         Link("Get Claude Desktop", destination: URL(string: "https://claude.ai/download")!)
@@ -126,20 +136,24 @@ struct MainView: View {
     }
 
     private var dockSettings: some View {
-        HStack(spacing: 18) {
-            Image(systemName: "dock.rectangle")
-                .foregroundStyle(.white.opacity(0.6))
-            Toggle("In the Dock", isOn: .init(get: { model.inDock }, set: { model.setInDock($0) }))
-            Toggle("Folder by Downloads", isOn: .init(get: { model.folderInDock }, set: { model.setFolderInDock($0) }))
+        // For scripts/screenshots.sh, without touching the real Dock:
+        // `-ScreenshotDockOn YES` shows both on; `-ScreenshotDemo YES` plays them switching on.
+        let still = UserDefaults.standard.bool(forKey: "ScreenshotDockOn")
+        let demo = UserDefaults.standard.bool(forKey: "ScreenshotDemo")
+        return DockOptionCards(
+            icons: model.accounts.map(\.icon),
+            names: model.accounts.map(\.name),
+            inDock: still ? .constant(true) : demo ? $demoInDock : .init(get: { model.inDock }, set: { model.setInDock($0) }),
+            folder: still ? .constant(true) : demo ? $demoFolder : .init(get: { model.folderInDock }, set: { model.setFolderInDock($0) }),
+            compact: true
+        )
+        .task {
+            guard demo else { return }
+            try? await Task.sleep(for: .milliseconds(1200))
+            demoInDock = true
+            try? await Task.sleep(for: .milliseconds(1600))
+            demoFolder = true
         }
-        .toggleStyle(.switch)
-        .tint(Theme.teal)
-        .controlSize(.mini)
-        .font(.system(size: 12, weight: .medium))
-        .foregroundStyle(.white.opacity(0.8))
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
-        .glass(radius: 12)
     }
 }
 
@@ -208,7 +222,7 @@ struct AccountRow: View {
             Button("Remove") { model.remove(account, deleteData: false) }
             Button("Remove and Move Data to Trash", role: .destructive) { model.remove(account, deleteData: true) }
         } message: {
-            Text("Its launcher and Dock icon go away. Keep the data to add it back later with the same name, still signed in.")
+            Text("Keep the data and you can add it back later, still signed in.")
         }
     }
 }

@@ -47,6 +47,20 @@ shot() { # shot <name> <args...>: launch, wait, capture the frontmost window of 
 }
 
 shot welcome -onboarded NO -OnboardingStartPage 0
-shot setup -onboarded NO -OnboardingStartPage 1
-shot accounts -onboarded YES
+shot setup -onboarded NO -OnboardingStartPage 1 -ScreenshotPermission blocked
+shot accounts -onboarded YES -ScreenshotDockOn YES
 shot add-account -onboarded YES -ScreenshotAddSheet YES -ScreenshotName Fieldwork -ScreenshotLogo "$DEMO/fieldwork.png"
+
+# demo.gif: the main window playing its Dock options, captured with
+# ScreenCaptureKit (only this app's window, whatever else is on screen).
+swiftc -O -o "$DEMO/gif" scripts/demo/gif.swift
+swiftc -O -o "$DEMO/record" scripts/demo/record.swift
+mkdir -p "$DEMO/frames"
+CFFIXED_USER_HOME="$DEMO" "$APP" -onboarded YES -ScreenshotDemo YES >/dev/null 2>&1 &
+pid=$!
+"$DEMO/record" $pid 5.6 "$DEMO/frames"
+kill $pid 2>/dev/null || true
+wait $pid 2>/dev/null || true
+# Every other frame (about 12 a second) at 640 px keeps the GIF a few MB.
+"$DEMO/gif" screenshots/demo.gif 640 $(ls "$DEMO"/frames/*.png | awk 'NR % 2 == 1')
+echo "screenshots/demo.gif ($(ls "$DEMO"/frames | wc -l | tr -d ' ') frames)"

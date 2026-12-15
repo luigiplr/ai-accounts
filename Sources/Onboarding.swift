@@ -55,7 +55,7 @@ struct OnboardingView: View {
     @ViewBuilder private var hero: some View {
         switch page {
         case 0: HeroStack(icons: [NSApp.applicationIconImage], size: 170)
-        case 1: Orb(symbol: appManagement == .allowed ? "checkmark.shield" : "shield.lefthalf.filled", tint: Theme.teal)
+        case 1: PermissionHero(allowed: appManagement == .allowed)
         case 2: Orb(symbol: "dock.rectangle", tint: Color(red: 0.45, green: 0.50, blue: 0.95))
         default: HeroStack(icons: model.accounts.map(\.icon), size: 140, trailingPlus: true)
         }
@@ -66,11 +66,11 @@ struct OnboardingView: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
             title("Claude accounts, side by side")
-            subtitle("Each account gets its own Claude, signed in on its own.")
+            subtitle("A separate Claude for each account, all open at once.")
             VStack(alignment: .leading, spacing: 16) {
-                feature("person.2.fill", "Separate sign-ins", "Chats, settings and connectors stay with their account.")
-                feature("app.badge.fill", "A logo on each icon", "Tell them apart in the Dock, even while they're open.")
-                feature("macwindow.on.rectangle", "Open together", "Switch accounts without signing out.")
+                feature("person.2.fill", "Separate sign-ins", "Chats and settings stay with their account.")
+                feature("app.badge.fill", "A logo on each icon", "See which one is which in the Dock.")
+                feature("macwindow.on.rectangle", "No signing out", "Switch accounts by switching windows.")
             }
             .padding(.top, 28)
         }
@@ -78,82 +78,78 @@ struct OnboardingView: View {
 
     private var requirements: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title("Before you start")
-            subtitle("Two quick checks.")
-            VStack(spacing: 10) {
-                checkRow(
-                    symbol: "shippingbox.fill",
-                    title: "Claude Desktop",
-                    detail: model.claudeInstalled ? "Found in Applications." : "This app opens Claude Desktop, so install it first.",
-                    state: model.claudeInstalled ? .done : .action
-                ) {
-                    HStack(spacing: 6) {
-                        Link("Get Claude", destination: URL(string: "https://claude.ai/download")!)
-                            .buttonStyle(PillButtonStyle())
-                        Button("Check") { model.load(); if model.claudeInstalled { recheck() } }
-                            .buttonStyle(PillButtonStyle())
-                    }
+            title("One permission")
+            subtitle("App Management lets an open account show its logo in the Dock.")
+            if !model.claudeInstalled {
+                HStack(spacing: 10) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.clay)
+                    Text("Claude Desktop isn't installed.")
+                        .font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white)
+                    Spacer()
+                    Link("Get Claude", destination: URL(string: "https://claude.ai/download")!)
+                        .buttonStyle(PillButtonStyle())
+                    Button("Check") { model.load(); if model.claudeInstalled { recheck() } }
+                        .buttonStyle(PillButtonStyle())
                 }
-                checkRow(
-                    symbol: "lock.shield.fill",
-                    title: "App Management",
-                    detail: appManagementDetail,
-                    state: appManagement == .allowed ? .done : appManagement == .checking ? .busy : .action
-                ) {
-                    switch appManagement {
-                    case .blocked:
-                        Button("Open Settings") { NSWorkspace.shared.open(AppManagement.settingsURL) }
-                            .buttonStyle(PillButtonStyle(prominent: true))
-                    default:
-                        Button("Check") { recheck() }
-                            .buttonStyle(PillButtonStyle())
-                            .disabled(!model.claudeInstalled)
-                    }
-                }
+                .padding(12)
+                .glass()
+                .padding(.top, 20)
             }
-            .padding(.top, 26)
-            note("This app only changes its own copies of Claude. The Claude in Applications is never touched.")
+            SettingsMock(allowed: appManagement == .allowed, checking: appManagement == .checking)
+                .padding(.top, 22)
+            if appManagement != .allowed {
+                HStack(spacing: 14) {
+                    step(1, "Open Settings")
+                    step(2, "Turn it on")
+                    step(3, "Come back")
+                }
+                .padding(.top, 14)
+                .transition(.opacity)
+            }
+            note("It only changes this app's own copies of Claude.")
         }
+        .animation(.snappy, value: appManagement)
         .onAppear { if appManagement == .unknown, model.claudeInstalled { recheck() } }
     }
 
-    private var appManagementDetail: String {
-        switch appManagement {
-        case .allowed: "Allowed. Logos show on open accounts in the Dock."
-        case .checking: "Checking…"
-        case .blocked: "Turn on Accounts for Claude Desktop, then come back. Without it, open accounts show the plain Claude icon."
-        case .unknown: "Lets each account's logo show in the Dock while it's open."
+    private func step(_ n: Int, _ text: String) -> some View {
+        HStack(spacing: 6) {
+            Text("\(n)")
+                .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                .foregroundStyle(Theme.plum)
+                .frame(width: 17, height: 17)
+                .background(Circle().fill(.white.opacity(0.85)))
+            Text(text)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.white.opacity(0.75))
         }
     }
 
     private var dock: some View {
         VStack(alignment: .leading, spacing: 0) {
             title("Your Dock")
-            subtitle("You can change these later.")
-            VStack(spacing: 10) {
-                toggleRow("square.grid.3x1.below.line.grid.1x2", "Keep accounts in the Dock", "One icon per account, on the left.", $dockApps)
-                toggleRow("folder.fill", "Folder by Downloads", "All your accounts in one stack.", $dockFolder)
-            }
+            subtitle("You can change these any time.")
+            DockOptionCards(icons: model.accounts.map(\.icon), names: model.accounts.map(\.name), inDock: $dockApps, folder: $dockFolder)
             .padding(.top, 26)
-            note("The Dock restarts for a moment when it changes.")
+            note("The Dock reloads for a second when these change.")
         }
     }
 
     private var firstAccount: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            title(model.accounts.count > 1 ? "Add an account" : "Add your first account")
-            subtitle(model.accounts.count > 1
-                     ? "Your existing accounts are already set up. Add another, or start using them."
-                     : "Personal is your current Claude sign-in. Add one for work, a client, or anything else.")
+        let ready = model.accounts.count > 1
+        return VStack(alignment: .leading, spacing: 0) {
+            title(ready ? "You're all set" : "Add your first account")
+            subtitle(ready
+                     ? "Your accounts are ready. Add more any time."
+                     : "Personal is the Claude you're signed in to now. Add one for work or a client.")
             Button {
                 countBeforeAdding = model.accounts.count
                 adding = true
             } label: {
-                Label("Add Account", systemImage: "plus")
+                Label(ready ? "Add Another" : "Add Account", systemImage: "plus")
             }
-            .buttonStyle(PillButtonStyle(prominent: true, large: true))
+            .buttonStyle(PillButtonStyle(prominent: !ready, large: true))
             .padding(.top, 28)
-            note("Sign in to each new account with your other Claude windows closed.")
         }
     }
 
@@ -172,28 +168,33 @@ struct OnboardingView: View {
             .accessibilityElement()
             .accessibilityLabel("Step \(page + 1) of \(pages)")
             Spacer()
-            if page > 0 {
+            if page == 1, appManagement == .blocked {
+                Button("Skip") { go(2) }
+                    .buttonStyle(PillButtonStyle(large: true))
+            } else if page > 0 {
                 Button("Back") { go(page - 1) }
                     .buttonStyle(PillButtonStyle(large: true))
             }
             Button(primaryTitle, action: next)
-                .buttonStyle(PillButtonStyle(prominent: true, large: true))
+                .buttonStyle(PillButtonStyle(prominent: !(page == 3 && model.accounts.count <= 1), large: true))
                 .keyboardShortcut(.defaultAction)
-                .disabled(page == 1 && !model.claudeInstalled)
+                .disabled(page == 1 && (!model.claudeInstalled || appManagement == .checking))
         }
     }
 
     private var primaryTitle: String {
         switch page {
         case 0: "Get Started"
-        case 1: appManagement == .blocked ? "Skip for Now" : "Continue"
+        case 1: appManagement == .blocked ? "Open Settings" : appManagement == .checking ? "Checking…" : "Continue"
         case 2: "Continue"
-        default: "Done"
+        default: model.accounts.count > 1 ? "Start Using It" : "Skip for Now"
         }
     }
 
     private func next() {
         switch page {
+        case 1 where appManagement == .blocked:
+            NSWorkspace.shared.open(AppManagement.settingsURL)
         case 2:
             if dockApps != model.inDock { model.setInDock(dockApps) }
             if dockFolder != model.folderInDock { model.setFolderInDock(dockFolder) }
@@ -210,6 +211,8 @@ struct OnboardingView: View {
     }
 
     private func recheck() {
+        // `-ScreenshotPermission blocked` shows that state without checking (scripts/screenshots.sh).
+        if UserDefaults.standard.string(forKey: "ScreenshotPermission") == "blocked" { appManagement = .blocked; return }
         appManagement = .checking
         Task {
             let result = await AppManagement.check()
@@ -282,24 +285,6 @@ struct OnboardingView: View {
             case .busy: ProgressView().controlSize(.small)
             case .action: trailing()
             }
-        }
-        .padding(12)
-        .glass()
-    }
-
-    private func toggleRow(_ symbol: String, _ title: String, _ detail: String, _ on: Binding<Bool>) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: symbol)
-                .font(.system(size: 15))
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(width: 34, height: 34)
-                .glass(radius: 10)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
-                Text(detail).font(.system(size: 12)).foregroundStyle(.white.opacity(0.6))
-            }
-            Spacer()
-            Toggle(title, isOn: on).labelsHidden().toggleStyle(.switch).tint(Theme.teal)
         }
         .padding(12)
         .glass()

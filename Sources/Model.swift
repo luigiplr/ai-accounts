@@ -63,6 +63,7 @@ final class Model: ObservableObject {
         }
         refreshRunning()
         refreshDock()
+        Router.claim()
     }
 
     private func scan() {
@@ -96,8 +97,44 @@ final class Model: ObservableObject {
     func open(_ account: Account) {
         if let app = running[account.dataKey] {
             app.activate()
+            return
+        }
+        Router.claim()
+        let config = NSWorkspace.OpenConfiguration()
+        config.createsNewApplicationInstance = true
+        if account.isPersonal {
+            guard let claude = Paths.claudeApp else { return }
+            NSWorkspace.shared.openApplication(at: claude, configuration: config)
+            return
+        }
+        // This app prepares the copy itself, so the launcher's script never has to
+        // change an app bundle (which would need App Management for bash).
+        config.arguments = ["--user-data-dir=\(account.data.path)"]
+        Task {
+            do {
+                let clone = try await Launcher.prepareClone(name: account.name)
+                try await NSWorkspace.shared.openApplication(at: clone, configuration: config)
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
+    }
+
+    func open(named name: String) {
+        if let account = accounts.first(where: { $0.name == name }) { open(account) }
+    }
+
+    /// A Claude link waiting for the person to pick an account (Router).
+    @Published var pendingLink: URL?
+
+    func route(_ url: URL) {
+        let targets = Router.targets(in: self)
+        let open = targets.filter(isRunning)
+        if open.count == 1, let only = open.first {
+            Router.send(url, to: only, model: self)
         } else {
-            NSWorkspace.shared.openApplication(at: account.launcher, configuration: .init())
+            pendingLink = url
+            NSApp.activate()
         }
     }
 

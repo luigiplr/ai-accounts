@@ -30,6 +30,17 @@ cat > "$app/Contents/Info.plist" <<EOF
   <key>CFBundleShortVersionString</key><string>$version</string>
   <key>CFBundleVersion</key><string>$version</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>Accounts for Claude Desktop</string>
+      <key>CFBundleURLSchemes</key><array><string>accounts-for-claude</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleURLName</key><string>Claude links, passed on to the right account</string>
+      <key>CFBundleURLSchemes</key><array><string>claude</string><string>msauth.com.anthropic.claudefordesktop</string></array>
+    </dict>
+  </array>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 Luigi Poole. MIT License. Not made by or affiliated with Anthropic.</string>
 </dict>

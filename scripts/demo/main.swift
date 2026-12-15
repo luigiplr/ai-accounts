@@ -1,29 +1,62 @@
 // Sets up demo accounts for scripts/screenshots.sh, in the home folder that
-// CFFIXED_USER_HOME points at. Built with the app's own sources.
+// CFFIXED_USER_HOME points at. Built with the app's own sources. The companies
+// and their marks are made up.
 import AppKit
 
-func logo(_ symbol: String, _ top: NSColor, _ bottom: NSColor) -> NSImage {
-    NSImage(size: NSSize(width: 512, height: 512), flipped: false) { r in
-        NSGradient(starting: top, ending: bottom)?.draw(in: r, angle: -90)
-        let config = NSImage.SymbolConfiguration(pointSize: 250, weight: .semibold)
-        let base = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)!.withSymbolConfiguration(config)!
-        let glyph = NSImage(size: base.size, flipped: false) { g in
-            base.draw(in: g); NSColor.white.set(); g.fill(using: .sourceAtop); return true
+func rgb(_ hex: UInt32) -> NSColor {
+    NSColor(srgbRed: CGFloat(hex >> 16 & 0xff) / 255, green: CGFloat(hex >> 8 & 0xff) / 255, blue: CGFloat(hex & 0xff) / 255, alpha: 1)
+}
+
+func mark(_ draw: @escaping (NSRect) -> Void) -> NSImage {
+    NSImage(size: NSSize(width: 512, height: 512), flipped: false) { r in draw(r); return true }
+}
+
+// Northwind: a filled tile with a bold geometric N and a compass notch.
+let northwind = mark { r in
+    NSGradient(starting: rgb(0x1E3A8A), ending: rgb(0x0F1E4A))!.draw(in: r, angle: -90)
+    let n = NSBezierPath()
+    n.move(to: NSPoint(x: 128, y: 120)); n.line(to: NSPoint(x: 128, y: 392)); n.line(to: NSPoint(x: 196, y: 392))
+    n.line(to: NSPoint(x: 316, y: 220)); n.line(to: NSPoint(x: 316, y: 392)); n.line(to: NSPoint(x: 384, y: 392))
+    n.line(to: NSPoint(x: 384, y: 120)); n.line(to: NSPoint(x: 316, y: 120)); n.line(to: NSPoint(x: 196, y: 292))
+    n.line(to: NSPoint(x: 196, y: 120)); n.close()
+    NSColor.white.setFill(); n.fill()
+    let notch = NSBezierPath()
+    notch.move(to: NSPoint(x: 384, y: 392)); notch.line(to: NSPoint(x: 430, y: 438)); notch.line(to: NSPoint(x: 384, y: 438)); notch.close()
+    rgb(0x38BDF8).setFill(); notch.fill()
+}
+
+// Lumen Studio: a sunrise of arcs over a horizon line, on transparency.
+let lumen = mark { r in
+    let c = NSPoint(x: 256, y: 190)
+    let colors: [UInt32] = [0xF97316, 0xFB923C, 0xFDBA74]
+    for (i, radius) in [70.0, 128.0, 186.0].enumerated() {
+        let arc = NSBezierPath()
+        arc.appendArc(withCenter: c, radius: radius, startAngle: 0, endAngle: 180)
+        if i == 0 { arc.close(); rgb(colors[i]).setFill(); arc.fill() } else {
+            arc.lineWidth = 34; arc.lineCapStyle = .round; rgb(colors[i]).setStroke(); arc.stroke()
         }
-        glyph.draw(in: NSRect(x: r.midX - glyph.size.width / 2, y: r.midY - glyph.size.height / 2,
-                              width: glyph.size.width, height: glyph.size.height))
-        return true
+    }
+    let horizon = NSBezierPath(roundedRect: NSRect(x: 50, y: 150, width: 412, height: 30), xRadius: 15, yRadius: 15)
+    rgb(0x7C2D12).setFill(); horizon.fill()
+}
+
+// Fieldwork: rolling rows of a field, in three greens, on transparency.
+let fieldwork = mark { r in
+    let greens: [UInt32] = [0x166534, 0x22A55B, 0x86EFAC]
+    for (i, g) in greens.enumerated() {
+        let y = 150 + CGFloat(i) * 92
+        let row = NSBezierPath()
+        row.move(to: NSPoint(x: 70, y: y))
+        row.curve(to: NSPoint(x: 442, y: y + 40), controlPoint1: NSPoint(x: 190, y: y + 90), controlPoint2: NSPoint(x: 320, y: y - 50))
+        row.lineWidth = 50; row.lineCapStyle = .round
+        rgb(g).setStroke(); row.stroke()
     }
 }
 
 let out = CommandLine.arguments[1]
-let demos: [(String, NSImage)] = [
-    ("Northwind", logo("wind", NSColor(srgbRed: 0.18, green: 0.55, blue: 0.85, alpha: 1), NSColor(srgbRed: 0.10, green: 0.36, blue: 0.70, alpha: 1))),
-    ("Lumen Studio", logo("sun.max.fill", NSColor(srgbRed: 0.99, green: 0.74, blue: 0.25, alpha: 1), NSColor(srgbRed: 0.95, green: 0.52, blue: 0.16, alpha: 1))),
-    ("Fieldwork", logo("leaf.fill", NSColor(srgbRed: 0.36, green: 0.74, blue: 0.42, alpha: 1), NSColor(srgbRed: 0.16, green: 0.52, blue: 0.32, alpha: 1))),
-]
 try Launcher.write(name: Launcher.personalName, logo: nil)
-for (name, image) in demos.prefix(2) { try Launcher.write(name: name, logo: image) }
-// The third one's logo is what the add sheet shows.
-try BadgeIcon.writePNG(demos[2].1, to: URL(fileURLWithPath: out))
+try Launcher.write(name: "Northwind", logo: northwind)
+try Launcher.write(name: "Lumen Studio", logo: lumen)
+// Fieldwork's mark is what the add sheet shows.
+try BadgeIcon.writePNG(fieldwork, to: URL(fileURLWithPath: out))
 print("demo accounts ready")

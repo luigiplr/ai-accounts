@@ -193,10 +193,10 @@ struct LogoSheet: View {
             if let problem = nameProblem, !problem.isEmpty {
                 Text(problem).foregroundStyle(Color(red: 1, green: 0.6, blue: 0.55))
             } else if let searchedSite, found.isEmpty, !searching {
-                Text("No logo found on \(searchedSite). Try another website, or drop an image here.")
+                Text("Nothing found on \(searchedSite). Try another site, or drop an image here.")
                     .foregroundStyle(.white.opacity(0.6))
             } else {
-                Text("You can also drop or paste an image anywhere here.")
+                Text("Or drop or paste an image.")
                     .foregroundStyle(.white.opacity(0.5))
             }
         }
@@ -206,11 +206,6 @@ struct LogoSheet: View {
 
     private var buttons: some View {
         HStack {
-            if account == nil {
-                Text("Sign in with your other Claude windows closed.")
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.white.opacity(0.45))
-            }
             Spacer()
             Button("Cancel") { dismiss() }
                 .buttonStyle(PillButtonStyle(large: true))
