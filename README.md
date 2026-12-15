@@ -78,13 +78,16 @@ open "build/AI Accounts.app"
 
 Claude Desktop keeps everything in one data folder. Each extra account gets its own, `~/Library/Application Support/Claude-<name>`, which the app passes to Claude with Electron's `--user-data-dir`.
 
+ChatGPT works the same way, with one more folder. Its sign-in lives in its Codex home (`~/.codex` normally), so each extra account gets `~/Library/Application Support/Codex-<name>` for the app and a `codex-home` folder inside it for the sign-in.
+
 Claude doesn't stop two copies from opening the same data folder, and that can damage it. So opening an account that's already open brings its window forward.
 
 The Dock shows a running app's own icon, so each extra account runs from its own copy of Claude.app in `~/Applications/AI Accounts/.instances`, with the badge as that copy's icon. The copies are APFS clones and take almost no disk space. After Claude updates, the app makes a fresh copy the next time you open the account. Claude's own app is never changed.
 
 ## Limits
 
-- ChatGPT isn't supported. Its Mac app keeps its sign-in in a keychain shared by every copy of the app on the Mac, so a second copy opens signed in to the same account. A copy changed to use a keychain of its own can't stay signed in. ChatGPT's own account switcher swaps accounts in one window instead.
+- ChatGPT means OpenAI's current Mac app, with ChatGPT and Codex in one. The older app, now called ChatGPT Classic, keeps one sign-in per Mac user, so it isn't supported.
+- ChatGPT accounts share a few things that belong to the Mac's user: the app's settings, its logs, and its computer-use service. Sign in to one account at a time, since signing in waits on one local port.
 - Claude turns off its local pairing feature for any data folder but the default, so it only works in Personal.
 - Claude makes itself the handler for `claude://` links each time it starts. The launchers take the links back a few seconds later. If you open Claude some other way, links go to that Claude until you next use a launcher or open this app.
 - Mac only.
@@ -93,7 +96,7 @@ The Dock shows a running app's own icon, so each extra account runs from its own
 
 Remove an account from its **⋯** menu. Keep its data and you can add it back later under the same name, still signed in, or move the data to the Trash.
 
-To remove everything, delete the app, `~/Applications/AI Accounts`, and the `Claude-<name>` folders in `~/Library/Application Support`.
+To remove everything, delete the app, `~/Applications/AI Accounts`, and the `Claude-<name>` and `Codex-<name>` folders in `~/Library/Application Support`.
 
 ## Development
 
