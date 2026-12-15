@@ -243,6 +243,22 @@
     .fan .item { opacity: 1; transform: translate(calc(var(--n) * var(--n) * 1.6px + 6px), calc(var(--n) * -76px - 8px)) rotate(calc(var(--n) * 1.4deg)); }
   }
 
+  /* Supported apps */
+  .apps { padding: 8px 0 88px; }
+  .app-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .app-card { display: grid; color: inherit; text-decoration: none; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
+    padding: 16px 20px 16px 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); transition: transform .2s ease, box-shadow .2s ease; }
+  .app-card:hover { transform: translateY(-2px); box-shadow: 0 12px 30px -14px rgba(42, 29, 77, .3); }
+  /* The macOS icons carry their own squircle and margin; Kimi's is a full-bleed square, so it is rounded and inset to match. */
+  .app-card .icon { width: 56px; height: 56px; display: block; }
+  .app-card .icon.bleed { width: 46px; height: 46px; margin: 5px; border-radius: 11px; }
+  .app-card h3 { margin: 0; font-size: 17px; letter-spacing: -0.01em; }
+  .app-card p { margin: 1px 0 0; font-size: 14px; color: var(--muted); }
+  .app-card .get { font-size: 14px; font-weight: 600; color: var(--indigo); text-decoration: none; white-space: nowrap;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; padding-bottom: 1px; transition: background-size .25s; }
+  .app-card:hover .get { background-size: 100% 1.5px; }
+  @media (max-width: 760px) { .app-grid { grid-template-columns: 1fr; } }
+
   /* FAQ */
   .faq { padding: 24px 0 96px; }
   h2 { font-size: clamp(28px, 3.4vw, 40px); letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 26px; text-align: center; }
@@ -299,7 +315,7 @@
     <div class="wrap enter">
       <a class="tag" href="https://github.com/luigiplr/ai-accounts"><b>Open source</b> Free for Mac</a>
       <h1 id="title">Your personal and work AI accounts, on the same Mac</h1>
-      <p class="lede">AI apps sign in to one account at a time. This gives each of your accounts its own copy of the app, signed in and open side by side, with the company's logo on its icon.</p>
+      <p class="lede">AI apps sign in to one account at a time. This gives each account its own copy, open side by side, marked with your company's logo.</p>
       <div>
         <div class="actions">
           <a class="btn btn-dark" href="/download">
@@ -361,6 +377,29 @@
         </div>
         <h3>Your Dock, your way.</h3>
         <p>Pin every account, or keep them in a stack by Downloads that fans out like any other.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="apps" aria-labelledby="apps">
+    <div class="wrap">
+      <h2 id="apps">Supported apps</h2>
+      <div class="app-grid">
+        <a class="app-card" href="https://claude.ai/download" aria-label="Get Claude">
+          <img class="icon" src="app-claude.png" alt="" width="56" height="56" loading="lazy">
+          <div><h3>Claude</h3><p>Anthropic</p></div>
+          <span class="get">Get</span>
+        </a>
+        <a class="app-card" href="https://www.kimi.com/en/products/download" aria-label="Get Kimi">
+          <img class="icon bleed" src="app-kimi.png" alt="" width="46" height="46" loading="lazy">
+          <div><h3>Kimi</h3><p>Moonshot AI</p></div>
+          <span class="get">Get</span>
+        </a>
+        <a class="app-card" href="https://chatgpt.com/download" aria-label="Get ChatGPT">
+          <img class="icon" src="app-chatgpt.png" alt="" width="56" height="56" loading="lazy">
+          <div><h3>ChatGPT</h3><p>OpenAI</p></div>
+          <span class="get">Get</span>
+        </a>
       </div>
     </div>
   </section>
