@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <img src="screenshots/demo.gif" width="640" alt="The app's main window: a stack of Claude icons with company badges, a list of three accounts, and two Dock options switching on. The account icons hop into a small Dock, then a stack by Downloads fans out with each account's name.">
+  <img src="screenshots/accounts.png" width="700" alt="AI Accounts' main window: a stack of app icons wearing company badges, a list of accounts each with an Open button, and the Dock options.">
 </p>
 
 ## Why
@@ -100,7 +100,7 @@ To remove everything, delete the app, `~/Applications/AI Accounts`, and the `Cla
 | | |
 |---|---|
 | `sh scripts/build.sh` | builds the universal app into `build/` |
-| `sh scripts/screenshots.sh` | retakes the screenshots and the GIF from made-up accounts in a throwaway home folder |
+| `sh scripts/screenshots.sh` | retakes the screenshots and the site's hero from made-up accounts in a throwaway home folder |
 | `swift scripts/make-icon.swift` | redraws `assets/AppIcon.icns` |
 | `sh scripts/deploy-site.sh` | deploys the landing page in `site/` to Cloudflare Workers |
 

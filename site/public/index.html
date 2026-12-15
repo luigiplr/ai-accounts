@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/icon-512.png">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable summary">
-<link rel="preload" as="image" href="/demo-poster.jpg">
+<link rel="preload" as="image" href="/hero.png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -161,8 +161,8 @@
   .cloud span:nth-child(3) { left: 30%; top: 0; width: 40%; height: 45%; background: radial-gradient(closest-side, #ffb26b, rgba(255, 178, 107, 0)); animation: drift 12s ease-in-out infinite alternate; }
   .cloud span:nth-child(4) { right: 14%; bottom: 0; width: 34%; height: 46%; background: radial-gradient(closest-side, #57c9b0, rgba(87, 201, 176, 0)); animation: drift 15s ease-in-out infinite alternate-reverse; }
   @keyframes drift { to { transform: translate3d(3%, -4%, 0) scale(1.06); } }
-  .screen { position: relative; z-index: 1; width: min(940px, 100%); margin-inline: auto; border-radius: 16px; overflow: hidden; background: #2b2150; box-shadow: 0 50px 100px -20px rgba(42, 29, 77, 0.45), 0 0 0 1px rgba(23, 20, 31, 0.08); aspect-ratio: 1720 / 1084; }
-  .screen video { width: 100%; height: 100%; object-fit: cover; }
+  .screen { position: relative; z-index: 1; width: min(940px, 100%); margin-inline: auto; border-radius: 16px; overflow: hidden; background: #2b2150; box-shadow: 0 50px 100px -20px rgba(42, 29, 77, 0.45), 0 0 0 1px rgba(23, 20, 31, 0.08); aspect-ratio: 1720 / 1144; }
+  .screen img { width: 100%; height: 100%; object-fit: cover; }
 
   /* Entrance, once on load */
   .enter > * { opacity: 0; transform: translateY(12px); animation: enter .8s cubic-bezier(.2, .7, .2, 1) forwards; }
@@ -334,10 +334,8 @@
       <div class="cloud" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
       <div class="wrap">
         <div class="screen">
-          <video autoplay muted loop playsinline preload="auto" poster="/demo-poster.jpg" width="1720" height="1084"
-                 aria-label="The app's window: three accounts with company badges, and the Dock options switching on.">
-            <source src="/demo.mp4" type="video/mp4">
-          </video>
+          <img src="/hero.png" width="1720" height="1144" fetchpriority="high"
+               alt="AI Accounts' main window: a stack of app icons wearing company badges, a list of accounts each with an Open button, and the Dock options switched on.">
         </div>
       </div>
     </div>

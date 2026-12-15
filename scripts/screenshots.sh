@@ -48,31 +48,15 @@ shot setup - -onboarded NO -OnboardingStartPage 1 -ScreenshotPermission blocked
 shot accounts - -onboarded YES -ScreenshotDockOn YES
 shot add-account smallest -onboarded YES -ScreenshotAddSheet YES -ScreenshotName Fieldwork -ScreenshotLogo "$DEMO/fieldwork.png"
 
-# demo.gif: the main window playing its Dock options, captured with
-# ScreenCaptureKit (only this app's window, whatever else is on screen).
-swiftc -O -o "$DEMO/gif" scripts/demo/gif.swift
-mkdir -p "$DEMO/frames"
+# The landing page's hero: the main window, 2x and without its shadow, and the
+# 1200x630 share image made from it.
 sleep 1 # the last screenshot's copy of the app is still quitting
-CFFIXED_USER_HOME="$DEMO" "$APP" -ApplePersistenceIgnoreState YES -onboarded YES -ScreenshotDemo YES >/dev/null 2>&1 &
+CFFIXED_USER_HOME="$DEMO" "$APP" -onboarded YES -ScreenshotDockOn YES -ScreenshotFan YES -ApplePersistenceIgnoreState YES >/dev/null 2>&1 &
 pid=$!
-sleep 1
-"$DEMO/record" $pid 5.6 "$DEMO/frames"
+sleep 3.5
+"$DEMO/record" $pid 0 site/public/hero.png -
 kill $pid 2>/dev/null || true
 wait $pid 2>/dev/null || true
-# Every other frame (about 12 a second) keeps the README's GIF a few MB.
-"$DEMO/gif" screenshots/demo.gif 800 $(ls "$DEMO"/frames/*.png | awk 'NR % 2 == 1')
-
-# demo.mp4 for the landing page: the same demo as a 2x, 60 fps H.264 video.
-swiftc -O -o "$DEMO/record-video" scripts/demo/record-video.swift
-CFFIXED_USER_HOME="$DEMO" "$APP" -ApplePersistenceIgnoreState YES -onboarded YES -ScreenshotDemo YES >/dev/null 2>&1 &
-pid=$!
-"$DEMO/record-video" $pid 6 site/public/demo.mp4
-kill $pid 2>/dev/null || true
-wait $pid 2>/dev/null || true
-echo "site/public/demo.mp4"
 swiftc -O -o "$DEMO/poster" scripts/demo/poster.swift
-"$DEMO/poster" site/public/demo.mp4 site/public/demo-poster.png site/public/og.png
-sips -s format jpeg -s formatOptions 82 site/public/demo-poster.png --out site/public/demo-poster.jpg >/dev/null && rm site/public/demo-poster.png
-echo "site/public/demo-poster.jpg, site/public/og.png"
-echo "screenshots/demo.gif ($(ls "$DEMO"/frames | wc -l | tr -d ' ') frames)"
-
+"$DEMO/poster" site/public/hero.png "$DEMO/unused.png" site/public/og.png
+echo "site/public/hero.png, site/public/og.png"

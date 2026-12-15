@@ -1,5 +1,5 @@
-// The landing page's still images, from its video:
-//   poster <demo.mp4> <poster.png> <og.png>
+// The landing page's still images, from its video or a still:
+//   poster <demo.mp4|hero.png> <poster.png> <og.png>
 // poster.png: the video's last frame (the Dock options on), full size.
 // og.png: 1200×630 share image, that frame on the page's colour cloud.
 import AppKit
@@ -16,9 +16,14 @@ let done = DispatchSemaphore(value: 0)
 Task {
     defer { done.signal() }
     do {
-    let duration = try await asset.load(.duration)
-    let at = CMTimeSubtract(duration, CMTime(value: 1, timescale: 10))
-    let (frame, _) = try await generator.image(at: at)
+    let frame: CGImage
+    if video.pathExtension == "png", let still = NSImage(contentsOf: video)?.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+        frame = still
+    } else {
+        let duration = try await asset.load(.duration)
+        let at = CMTimeSubtract(duration, CMTime(value: 1, timescale: 10))
+        frame = try await generator.image(at: at).image
+    }
     try NSBitmapImageRep(cgImage: frame).representation(using: .png, properties: [:])!
         .write(to: URL(fileURLWithPath: CommandLine.arguments[2]))
 
