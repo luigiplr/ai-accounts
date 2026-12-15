@@ -27,10 +27,10 @@ This app gives each account its own copy of Claude Desktop, with its own sign-in
 
 ## Adding an account
 
-Click **Add Account** and type a name. For a company, the app looks for its logo on the company's website while you type. Pick one of those, use initials, or drop, paste or choose an image.
+Click **Add Account**, pick the app it's for, and type a name. For a company, the app looks for its logo on the company's website while you type. Pick one of those, initials in one of three styles, a symbol (home, work, company, side project), or drop, paste or choose an image.
 
 <p align="center">
-  <img src="screenshots/add-account.png" width="640" alt="The New account sheet: a preview of the Claude icon with a green badge, a name field reading Fieldwork, a website field, and a row of logo choices: the Fieldwork logo, initials in five colours, and Choose">
+  <img src="screenshots/add-account.png" width="640" alt="The New account sheet: a preview of the Claude icon with a green badge, a name field reading Fieldwork, a website field, and a row of logo choices: the Fieldwork logo, initials in three styles, four symbols, and Choose">
 </p>
 
 Then click **Open** and sign in.
@@ -55,9 +55,9 @@ That's the only permission. The app doesn't need Accessibility or Full Disk Acce
 
 ## The Dock
 
-**In the Dock** pins every account on the left of the Dock. **Folder by Downloads** adds them as a stack on the right, next to Downloads. You'll find both in setup and at the bottom of the main window.
+**In the Dock** pins every account on the left of the Dock. **Folder by Downloads** adds them as a stack on the right, next to Downloads, one stack for each app. You'll find both in setup and at the bottom of the main window.
 
-The launchers live in `~/Applications/AI Accounts`, so Spotlight and Launchpad find them too. They work without this app open.
+The launchers live in `~/Applications/AI Accounts`, in a folder for each app (`Claude`), so Spotlight and Launchpad find them too. They work without this app open. Launchers from an older version move into the `Claude` folder the first time this one opens, and their Dock tiles move with them.
 
 ## Install
 
@@ -84,6 +84,7 @@ The Dock shows a running app's own icon, so each extra account runs from its own
 
 ## Limits
 
+- ChatGPT isn't supported. Its Mac app keeps its sign-in in a keychain shared by every copy of the app on the Mac, so a second copy opens signed in to the same account. A copy changed to use a keychain of its own can't stay signed in. ChatGPT's own account switcher swaps accounts in one window instead.
 - Claude turns off its local pairing feature for any data folder but the default, so it only works in Personal.
 - Claude makes itself the handler for `claude://` links each time it starts. The launchers take the links back a few seconds later. If you open Claude some other way, links go to that Claude until you next use a launcher or open this app.
 - Mac only.
