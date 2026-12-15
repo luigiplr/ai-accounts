@@ -46,10 +46,13 @@ struct Provider: Identifiable, Hashable {
     var isAvailable: Bool { separation != nil }
 
     /// The app itself, wherever Launch Services knows it from (usually /Applications),
-    /// never one of this app's own copies.
+    /// never one of this app's own copies. An app of the same name with another bundle
+    /// ID doesn't count: /Applications/ChatGPT.app can be OpenAI's older app.
     var app: URL? {
         let standard = URL(fileURLWithPath: "/Applications/\(name).app")
-        if FileManager.default.fileExists(atPath: standard.path) { return standard }
+        if NSDictionary(contentsOf: standard.appending(path: "Contents/Info.plist"))?["CFBundleIdentifier"] as? String == bundleID {
+            return standard
+        }
         return NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID)
             .flatMap { $0.path.hasPrefix(Paths.launchers.path + "/") ? nil : $0 }
     }
