@@ -1,8 +1,9 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Adds an account, for one app or several at once, or changes an account's logo
-/// when `account` is set.
+/// Adds an account, for one app or several at once, or edits one when `account` is
+/// set: its name, logo and website. Its app can't change, so editing leaves the app
+/// choice out; the preview shows which app it is.
 ///
 /// Typing a name looks up logos on the matching website by itself (or the site
 /// typed below it); initials in a few styles and a few symbols are always there as
@@ -26,16 +27,24 @@ struct LogoSheet: View {
     @State private var searchTask: Task<Void, Never>?
     @State private var dropTargeted = false
     @State private var explaining: Provider?
+    /// The edited account's logo as it was, to tell whether it changed.
+    @State private var savedLogo: NSImage?
     @FocusState private var nameFocused: Bool
 
-    private var accountName: String { account?.title ?? name.trimmingCharacters(in: .whitespaces) }
+    private var accountName: String { name.trimmingCharacters(in: .whitespaces) }
     private var guess: String? { LogoFetcher.guessSite(for: accountName) }
     private var site: String? {
         let w = website.trimmingCharacters(in: .whitespaces)
         return w.isEmpty ? guess : w
     }
-    private var nameProblem: String? { account == nil ? model.problem(with: name, for: providers) : nil }
-    private var canSave: Bool { logo != nil && nameProblem == nil && (account != nil || !providers.isEmpty) }
+    private var nameProblem: String? {
+        if let account { return model.problem(with: name, for: [account.provider], renaming: account) }
+        return model.problem(with: name, for: providers)
+    }
+    private var canSave: Bool {
+        // Editing with nothing picked keeps the icon an account made by hand came with.
+        (logo != nil || choice == .plain || (account != nil && choice == nil)) && nameProblem == nil && (account != nil || !providers.isEmpty)
+    }
     private var shownProviders: [Provider] { account.map { [$0.provider] } ?? providers }
 
     private var logo: NSImage? {
@@ -43,7 +52,7 @@ struct LogoSheet: View {
         case .found(let i): found.indices.contains(i) ? found[i] : nil
         case .placeholder(let p): p.image(name: accountName)
         case .custom: custom
-        case nil: nil
+        case .plain, nil: nil
         }
     }
 
@@ -72,6 +81,19 @@ struct LogoSheet: View {
         }
         .onAppear {
             providers = provider.map { [$0] } ?? (model.ready.isEmpty ? [] : [model.ready[0]])
+            if let account {
+                // As it is now: its name, website and logo (the first account may have none).
+                name = account.title
+                website = account.website ?? ""
+                savedLogo = account.logo
+                custom = savedLogo
+                choice = savedLogo != nil ? .custom : account.isPersonal ? .plain : nil
+                nameFocused = true
+                // The first account's name is rarely a company's: look only at a site given.
+                if !account.isPersonal || account.website != nil { search() }
+                render()
+                return
+            }
             // scripts/screenshots.sh fills the sheet in without touching the network.
             if let demo = UserDefaults.standard.string(forKey: "ScreenshotName") {
                 name = demo
@@ -82,13 +104,14 @@ struct LogoSheet: View {
                 render()
                 return
             }
-            if account == nil { nameFocused = true } else { search() }
+            nameFocused = true
             render()
         }
         .onChange(of: name) {
             guard UserDefaults.standard.string(forKey: "ScreenshotName") == nil else { return }
-            // A name typed by itself picks initials until a logo turns up.
-            if choice == nil || choice?.isInitials == true { choice = accountName.isEmpty ? nil : .placeholder(choice?.initials ?? .initials(0)) }
+            // A name typed by itself picks initials until a logo turns up. An account
+            // being edited keeps its icon unless initials were picked.
+            if (choice == nil && account == nil) || choice?.isInitials == true { choice = accountName.isEmpty ? nil : .placeholder(choice?.initials ?? .initials(0)) }
             scheduleSearch()
             render()
         }
@@ -103,18 +126,12 @@ struct LogoSheet: View {
         HStack(alignment: .top, spacing: 22) {
             preview
             VStack(alignment: .leading, spacing: 10) {
-                Text(account == nil ? "New account" : "Change logo")
+                Text(account == nil ? "New account" : "Edit account")
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.white)
-                if let account {
-                    Text("\(account.provider.name) \(account.title)")
-                        .font(.system(size: 14))
-                        .foregroundStyle(.white.opacity(0.65))
-                } else {
-                    providerChips
-                    GlassField(icon: "person.crop.square", prompt: "Name, like Work or a company", text: $name)
-                        .focused($nameFocused)
-                }
+                if account == nil { providerChips }
+                GlassField(icon: "person.crop.square", prompt: "Name, like Work or a company", text: $name)
+                    .focused($nameFocused)
                 GlassField(icon: "globe", prompt: guess.map { "Website · \($0)" } ?? "Website", text: $website)
                     .onSubmit(search)
                     .onChange(of: website) { scheduleSearch() }
@@ -194,6 +211,12 @@ struct LogoSheet: View {
             }
             ScrollView(.horizontal) {
                 HStack(spacing: 7) {
+                    // The first account can go without a logo: it's then the app itself.
+                    if let account, account.isPersonal {
+                        tile(selected: choice == .plain, help: "No logo") {
+                            Image(nsImage: account.provider.icon).resizable().interpolation(.high).scaledToFit().padding(5)
+                        } action: { choice = .plain }
+                    }
                     ForEach(found.indices, id: \.self) { i in
                         tile(selected: choice == .found(i), help: "From \(searchedSite ?? "the website")") {
                             Image(nsImage: found[i]).resizable().interpolation(.high).scaledToFit().padding(7)
@@ -207,7 +230,7 @@ struct LogoSheet: View {
                         }
                     }
                     if let custom {
-                        tile(selected: choice == .custom, help: "Your image") {
+                        tile(selected: choice == .custom, help: custom === savedLogo ? "Current logo" : "Your image") {
                             Image(nsImage: custom).resizable().interpolation(.high).scaledToFit().padding(7)
                         } action: { choice = .custom }
                     }
@@ -317,8 +340,10 @@ struct LogoSheet: View {
     // MARK: Actions
 
     private func render() {
-        let source = logo ?? account.flatMap { NSImage(contentsOf: $0.launcher.appending(path: "Contents/Resources/Logo.png")) }
-        if source == nil, let account { previews = [account.icon]; return }
+        // Nothing picked yet on an account that has no saved logo (one made by hand):
+        // its own icon. Without a logo, the plain app.
+        if choice == nil, let account { previews = [account.icon]; return }
+        let source = logo
         let bases = shownProviders.isEmpty ? [BadgeIcon.neutralTile] : shownProviders.prefix(2).map(\.icon)
         previews = bases.compactMap { base in
             BadgeIcon.render(logo: source, base: base).map { NSImage(cgImage: $0, size: NSSize(width: 112, height: 112)) }
@@ -381,18 +406,26 @@ struct LogoSheet: View {
     }
 
     private func save() {
-        guard let logo else { return }
         if let account {
-            model.changeLogo(account, to: logo)
+            let change: Model.LogoEdit = switch choice {
+            case .plain: savedLogo == nil ? .keep : .remove
+            case .custom where custom === savedLogo: .keep
+            default: logo.map { .set($0) } ?? .keep
+            }
+            model.edit(account, title: name, logo: change, website: website)
             dismiss()
-        } else if model.add(name: name, providers: providers, logo: logo) {
+            return
+        }
+        guard let logo else { return }
+        if model.add(name: name, providers: providers, logo: logo, website: website.trimmingCharacters(in: .whitespaces)) {
             dismiss()
         }
     }
 }
 
 private enum LogoChoice: Hashable {
-    case found(Int), placeholder(Placeholder), custom
+    /// `plain`: no logo, only for the first account, which is then the app itself.
+    case found(Int), placeholder(Placeholder), custom, plain
 
     var isInitials: Bool { initials != nil }
     var initials: Placeholder? {

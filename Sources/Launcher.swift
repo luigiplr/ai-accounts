@@ -25,6 +25,8 @@ enum Launcher {
     /// Info.plist keys for an account's key (named before the app had other
     /// providers) and its title. A launcher without a title shows its key.
     static let keyKey = "ClaudeAccountName", titleKey = "AIAccountsTitle"
+    /// The website its logo came from, when one was given, for the edit sheet.
+    static let websiteKey = "AIAccountsWebsite"
     /// Bumped when the icon's drawing changes, so launchers get redrawn.
     /// 2: the badge stays inside the icon's rounded square (macOS 26 plates icons that don't).
     static let iconVersion = 2
@@ -55,19 +57,54 @@ enum Launcher {
     // behalf of whatever does, and for a script that would be "bash". Copying
     // the app and badging the copy happen in this app instead (prepareClone).
 
-    static func personalScript(_ provider: Provider, app: URL, separation: Separation) -> String {
-        """
+    /// The first account's launcher. It runs on the app's usual data folder, so it
+    /// passes no flag. With a logo, it runs from its own copy of the app, like the
+    /// other accounts, so its Dock tile wears the badge.
+    static func personalScript(_ provider: Provider, app: URL, separation: Separation, badged: Bool = false) -> String {
+        // Matches the app or a copy of it, started without the data-folder flag.
+        let find = """
+            pid=$(/bin/ps -axo pid=,command= | /usr/bin/grep -E '/Contents/MacOS/\(provider.executable)( |$)' | /usr/bin/grep -v -e '\(separation.flag)' -e grep | /usr/bin/awk '{print $1; exit}')
+            [ -n "$pid" ] && exec /usr/bin/osascript -l JavaScript -e '\(activate)' "$pid"
+            """
+        guard badged else {
+            return """
+            #!/bin/bash
+            # Made by AI Accounts. Opens \(provider.name) on its default data folder.
+            \(find)
+            \(reclaim(provider))exec /usr/bin/open -n -a \(shellQuote(app.path))
+
+            """
+        }
+        return """
         #!/bin/bash
-        # Made by AI Accounts. Opens \(provider.name) on its default data folder.
-        pid=$(/bin/ps -axo pid=,command= | /usr/bin/grep -E '/Contents/MacOS/\(provider.executable)( |$)' | /usr/bin/grep -v -e '\(separation.flag)' -e grep | /usr/bin/awk '{print $1; exit}')
-        [ -n "$pid" ] && exec /usr/bin/osascript -l JavaScript -e '\(activate)' "$pid"
-        \(reclaim(provider))exec /usr/bin/open -n -a \(shellQuote(app.path))
+        # Made by AI Accounts. Opens \(provider.name) on its default data folder, from its
+        # own copy of \(app.lastPathComponent), which carries this account's badge.
+        src=\(shellQuote(app.path))
+        dst=\(shellQuote(Paths.clone(named: personalName, provider: provider).path))
+        \(find)
+        \(reclaim(provider))\(fromCopy(provider, name: personalName, options: ""))
+        """
+    }
+
+    /// The end of a launcher that runs its account from its own copy of the app
+    /// (`$src`, copied to `$dst`), with `options` after `open`'s arguments.
+    private static func fromCopy(_ provider: Provider, name: String, options: String) -> String {
+        let query = name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? name
+        return """
+        ver() { /usr/bin/defaults read "$1/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null; }
+        s=$(ver "$src"); d=$(ver "$dst")
+        if [ -n "$d" ] && [ -e "$dst/Icon"$'\\r' ] && [ "$(printf '%s\\n%s\\n' "$s" "$d" | /usr/bin/sort -V | /usr/bin/tail -1)" = "$d" ]; then
+          exec /usr/bin/open -n -a "$dst"\(options)
+        fi
+        # The copy is missing, out of date or lost its badge: the app prepares it.
+        /usr/bin/open "\(scheme)://open?provider=\(provider.id)&account=\(query)" 2>/dev/null && exit 0
+        # Without the app, open the account from \(provider.name) itself, unbadged.
+        exec /usr/bin/open -n -a "$src"\(options)
 
         """
     }
 
     static func accountScript(name: String, provider: Provider, app: URL, separation: Separation) -> String {
-        let query = name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? name
         let data = provider.data(for: name)?.path ?? ""
         // Folders the app needs before it starts (Separation.folders), made here too so
         // a launcher works without this app.
@@ -95,16 +132,7 @@ enum Launcher {
         src=\(shellQuote(app.path))
         dst=\(shellQuote(Paths.clone(named: name, provider: provider).path))
         \(find)
-        \(reclaim(provider))ver() { /usr/bin/defaults read "$1/Contents/Info.plist" CFBundleShortVersionString 2>/dev/null; }
-        s=$(ver "$src"); d=$(ver "$dst")
-        if [ -n "$d" ] && [ -e "$dst/Icon"$'\\r' ] && [ "$(printf '%s\\n%s\\n' "$s" "$d" | /usr/bin/sort -V | /usr/bin/tail -1)" = "$d" ]; then
-          exec /usr/bin/open -n -a "$dst" \(openOptions(separation, data: data))
-        fi
-        # The copy is missing, out of date or lost its badge: the app prepares it.
-        /usr/bin/open "\(scheme)://open?provider=\(provider.id)&account=\(query)" 2>/dev/null && exit 0
-        # Without the app, open the account from \(provider.name) itself, unbadged.
-        exec /usr/bin/open -n -a "$src" \(openOptions(separation, data: data))
-
+        \(reclaim(provider))\(fromCopy(provider, name: name, options: " " + openOptions(separation, data: data)))
         """
     }
 
@@ -112,8 +140,22 @@ enum Launcher {
         guard let separation = provider.separation else { throw LauncherError.unavailable(provider) }
         guard let app = provider.app else { throw LauncherError.notInstalled(provider) }
         return name == personalName
-            ? personalScript(provider, app: app, separation: separation)
+            ? personalScript(provider, app: app, separation: separation, badged: runsFromCopy(name, provider: provider))
             : accountScript(name: name, provider: provider, app: app, separation: separation)
+    }
+
+    /// The account's saved logo, if it has one.
+    static func logo(of launcher: URL) -> URL? {
+        let url = launcher.appending(path: "Contents/Resources/Logo.png")
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    /// Whether the account runs from its own badged copy of the app: always for the
+    /// other accounts of a provider that copies, and for the first account only once
+    /// it has a logo (without one, the app's own icon is the right one).
+    static func runsFromCopy(_ key: String, provider: Provider) -> Bool {
+        guard provider.separation?.ownCopy == true else { return false }
+        return key != personalName || logo(of: url(for: key, provider: provider)) != nil
     }
 
     /// The account a launcher opens, from its Info.plist, or from its file name for
@@ -170,9 +212,11 @@ enum Launcher {
     }
 
     /// Creates or refreshes the launcher of the account with key `name`. `logo` nil
-    /// keeps the one already saved, and `title` nil the title.
-    static func write(name: String, provider: Provider, logo: NSImage?, title: String? = nil) throws {
-        let body = try script(name: name, provider: provider)
+    /// keeps the one already saved, unless `clearLogo`; `title` and `website` nil keep
+    /// theirs.
+    static func write(name: String, provider: Provider, logo: NSImage?, clearLogo: Bool = false,
+                      title: String? = nil, website: String? = nil) throws {
+        _ = try script(name: name, provider: provider) // the app is there and can have accounts
         let fm = FileManager.default
         let found = locate(name, provider: provider)
         let app = found ?? Paths.launcher(named: name, provider: provider)
@@ -187,18 +231,20 @@ enum Launcher {
         let logoURL = resources.appending(path: "Logo.png")
         let iconURL = resources.appending(path: "AppIcon.icns")
         if let logo { try BadgeIcon.writePNG(logo, to: logoURL) }
-        let savedLogo = isPersonal ? nil : NSImage(contentsOf: logoURL)
+        else if clearLogo, fm.fileExists(atPath: logoURL.path) { try fm.removeItem(at: logoURL) }
+        let savedLogo = NSImage(contentsOf: logoURL)
         // A launcher made by hand before this app has an icon but no Logo.png: keep it.
         let old = NSDictionary(contentsOf: contents.appending(path: "Info.plist"))
         let drawnWith = old?["ClaudeAccountsIconVersion"] as? Int ?? 0
         let title = title ?? old?[titleKey] as? String ?? name
-        if isPersonal || logo != nil || (savedLogo != nil && drawnWith < iconVersion) || !fm.fileExists(atPath: iconURL.path) {
+        let website = website ?? old?[websiteKey] as? String ?? ""
+        if isPersonal || logo != nil || clearLogo || (savedLogo != nil && drawnWith < iconVersion) || !fm.fileExists(atPath: iconURL.path) {
             guard let icon = BadgeIcon.render(logo: savedLogo, provider: provider) else { throw LauncherError.icon }
             try BadgeIcon.writeICNS(icon, to: iconURL)
         }
 
         let id = provider.launcherIDPrefix + (isPersonal ? "personal" : slug(name))
-        let info: [String: Any] = [
+        var info: [String: Any] = [
             "CFBundleName": "\(provider.name) \(title)",
             "CFBundleDisplayName": "\(provider.name) \(title)",
             "CFBundleIdentifier": id,
@@ -211,9 +257,12 @@ enum Launcher {
             titleKey: title,
             "ClaudeAccountsIconVersion": iconVersion,
         ]
+        if !website.isEmpty { info[websiteKey] = website }
         let plist = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
         try plist.write(to: contents.appending(path: "Info.plist"))
 
+        // After the logo, which decides whether the first account runs from a copy.
+        let body = try script(name: name, provider: provider)
         let launch = macOS.appending(path: "launch")
         try body.write(to: launch, atomically: true, encoding: .utf8)
         try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: launch.path)
@@ -226,15 +275,15 @@ enum Launcher {
 
         // A clone already made gets the new badge now rather than on next launch.
         let clone = Paths.clone(named: name, provider: provider)
-        if !isPersonal, fm.fileExists(atPath: clone.path) {
+        if fm.fileExists(atPath: clone.path) {
             NSWorkspace.shared.setIcon(NSImage(contentsOf: iconURL), forFile: clone.path)
         }
     }
 
-    /// Gives an account a new title: its launcher's file takes the title's name, and
-    /// its Info.plist the title. The key, data folder and copy of the app stay, and a
-    /// running account keeps running. Returns the launcher's move, for the Dock.
-    static func rename(name: String, provider: Provider, to title: String) throws -> (from: URL, to: URL)? {
+    /// Renames an account's launcher file for a new title; `write` with the title
+    /// then puts it in its Info.plist. The key, data folder and copy of the app stay,
+    /// and a running account keeps running. Returns the move, for the Dock.
+    static func move(name: String, provider: Provider, to title: String) throws -> (from: URL, to: URL)? {
         let fm = FileManager.default
         let old = url(for: name, provider: provider)
         // Beside the old one: both are in the provider's folder, but this keeps the
@@ -257,7 +306,6 @@ enum Launcher {
             }
             move = (old, new)
         }
-        try write(name: name, provider: provider, logo: nil, title: title)
         return move
     }
 
