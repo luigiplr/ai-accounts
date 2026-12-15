@@ -28,7 +28,7 @@ struct LogoSheet: View {
     @State private var explaining: Provider?
     @FocusState private var nameFocused: Bool
 
-    private var accountName: String { account?.name ?? name.trimmingCharacters(in: .whitespaces) }
+    private var accountName: String { account?.title ?? name.trimmingCharacters(in: .whitespaces) }
     private var guess: String? { LogoFetcher.guessSite(for: accountName) }
     private var site: String? {
         let w = website.trimmingCharacters(in: .whitespaces)
@@ -107,15 +107,15 @@ struct LogoSheet: View {
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.white)
                 if let account {
-                    Text("\(account.provider.name) \(account.name)")
+                    Text("\(account.provider.name) \(account.title)")
                         .font(.system(size: 14))
                         .foregroundStyle(.white.opacity(0.65))
                 } else {
                     providerChips
-                    field(icon: "person.crop.square", prompt: "Name, like Work or a company", text: $name)
+                    GlassField(icon: "person.crop.square", prompt: "Name, like Work or a company", text: $name)
                         .focused($nameFocused)
                 }
-                field(icon: "globe", prompt: guess.map { "Website · \($0)" } ?? "Website", text: $website)
+                GlassField(icon: "globe", prompt: guess.map { "Website · \($0)" } ?? "Website", text: $website)
                     .onSubmit(search)
                     .onChange(of: website) { scheduleSearch() }
             }
@@ -279,23 +279,6 @@ struct LogoSheet: View {
     private var addTitle: String {
         guard account == nil else { return "Save" }
         return providers.count > 1 ? "Add \(providers.count) Accounts" : "Add Account"
-    }
-
-    private func field(icon: String, prompt: String, text: Binding<String>) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(0.5))
-                .frame(width: 16)
-            TextField(prompt, text: text)
-                .textFieldStyle(.plain)
-                .font(.system(size: 14))
-                .foregroundStyle(.white)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .glass(radius: 10)
-        .frame(maxWidth: .infinity)
     }
 
     private func tile<Content: View>(selected: Bool, help: String, @ViewBuilder content: () -> Content,

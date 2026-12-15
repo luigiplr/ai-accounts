@@ -77,7 +77,7 @@ struct LinkPicker: View {
             HStack(spacing: 12) {
                 Image(nsImage: account.icon).resizable().interpolation(.high).frame(width: 32, height: 32)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(account.name)
+                    Text(account.title)
                         .font(.system(size: 13.5, weight: .semibold))
                         .foregroundStyle(.white)
                     HStack(spacing: 5) {

@@ -33,7 +33,7 @@ struct MainView: View {
     @EnvironmentObject var model: Model
     @EnvironmentObject var updater: Updater
     // `-ScreenshotAddSheet YES` opens the add sheet at launch, and
-    // `-ScreenshotEditLogo <name>` an account's logo sheet (scripts/screenshots.sh).
+    // `-ScreenshotEdit <name>` an account's edit sheet (scripts/screenshots.sh).
     @State private var adding = UserDefaults.standard.bool(forKey: "ScreenshotAddSheet")
     @State private var demoInDock = false
     @State private var demoFolder = false
@@ -71,8 +71,8 @@ struct MainView: View {
         .sheet(isPresented: $adding) { LogoSheet(account: nil) }
         .sheet(item: $editing) { LogoSheet(account: $0) }
         .onAppear {
-            if let name = UserDefaults.standard.string(forKey: "ScreenshotEditLogo") {
-                editing = model.accounts.first { $0.name == name }
+            if let name = UserDefaults.standard.string(forKey: "ScreenshotEdit") {
+                editing = model.accounts.first { $0.title == name }
             }
         }
     }
@@ -145,7 +145,8 @@ struct MainView: View {
                                     .padding(.top, provider == sections.first ? 0 : 6)
                             }
                             ForEach(model.accounts.filter { $0.provider == provider }) { account in
-                                AccountRow(account: account, running: model.isRunning(account), editLogo: { editing = account })
+                                AccountRow(account: account, running: model.isRunning(account),
+                                           edit: { editing = account })
                             }
                         }
                     }
@@ -250,7 +251,7 @@ struct AccountRow: View {
     @EnvironmentObject var model: Model
     let account: Account
     let running: Bool
-    let editLogo: () -> Void
+    let edit: () -> Void
     @State private var confirmingRemove = false
     @State private var hovering = false
 
@@ -262,7 +263,7 @@ struct AccountRow: View {
                 .frame(width: 38, height: 38)
                 .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
             VStack(alignment: .leading, spacing: 3) {
-                Text(account.name)
+                Text(account.title)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
                     .lineLimit(1)
@@ -276,11 +277,9 @@ struct AccountRow: View {
             Spacer(minLength: 8)
             Button(running ? "Show" : "Open") { model.open(account) }
                 .buttonStyle(PillButtonStyle(prominent: !running && hovering))
-                .help(running ? "Bring \(account.provider.name) \(account.name) forward" : "Open \(account.provider.name) \(account.name)")
+                .help(running ? "Bring \(account.provider.name) \(account.title) forward" : "Open \(account.provider.name) \(account.title)")
             Menu {
-                if !account.isPersonal {
-                    Button("Change Logo…", action: editLogo)
-                }
+                Button("Edit…", action: edit)
                 Button("Show Data in Finder") { model.showData(account) }
                 if running {
                     Button("Quit") { model.quit(account) }
@@ -297,7 +296,7 @@ struct AccountRow: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .help("More")
-            .accessibilityLabel("More for \(account.name)")
+            .accessibilityLabel("More for \(account.title)")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
@@ -307,12 +306,15 @@ struct AccountRow: View {
         .animation(.easeOut(duration: 0.15), value: hovering)
         .onTapGesture(count: 2) { model.open(account) }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(account.provider.name) \(account.name), \(running ? "open" : "closed")")
-        .confirmationDialog("Remove \(account.name)?", isPresented: $confirmingRemove) {
+        .accessibilityLabel("\(account.provider.name) \(account.title), \(running ? "open" : "closed")")
+        .confirmationDialog("Remove \(account.title)?", isPresented: $confirmingRemove) {
             Button("Remove") { model.remove(account, deleteData: false) }
             Button("Remove and Move Data to Trash", role: .destructive) { model.remove(account, deleteData: true) }
         } message: {
-            Text("Keep the data and you can add it back later, still signed in.")
+            // Adding it back finds the data by the name it was first added under.
+            Text(account.key == account.title
+                 ? "Keep the data and you can add it back later, still signed in."
+                 : "Keep the data and you can add it back later as \(account.key), still signed in.")
         }
     }
 }

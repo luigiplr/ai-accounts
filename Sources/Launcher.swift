@@ -13,8 +13,18 @@ import CoreServices
 ///   from an APFS clone of the app (near-zero extra disk) carrying the badge as its
 ///   Finder icon; the app's signed contents are never changed. This app makes the clone,
 ///   remakes it when the app is newer, and puts the badge back if an update drops it.
+///
+/// An account has a key and a title. The key is the name it was added under
+/// ("Personal" for the first account) and never changes: it picks the data folder
+/// and the copy of the app, so renaming never moves data or loses the sign-in. The
+/// title is what people see, and names the launcher's file, so the Dock, Finder and
+/// Spotlight show it. Both live in the launcher's Info.plist, which is how a
+/// launcher is found again after a rename (`url(for:provider:)`).
 enum Launcher {
     static let personalName = "Personal"
+    /// Info.plist keys for an account's key (named before the app had other
+    /// providers) and its title. A launcher without a title shows its key.
+    static let keyKey = "ClaudeAccountName", titleKey = "AIAccountsTitle"
     /// Bumped when the icon's drawing changes, so launchers get redrawn.
     /// 2: the badge stays inside the icon's rounded square (macOS 26 plates icons that don't).
     static let iconVersion = 2
@@ -105,6 +115,24 @@ enum Launcher {
             : accountScript(name: name, provider: provider, app: app, separation: separation)
     }
 
+    /// The account a launcher opens, from its Info.plist, or from its file name for
+    /// one made by hand.
+    static func key(of launcher: URL, provider: Provider) -> String {
+        NSDictionary(contentsOf: launcher.appending(path: "Contents/Info.plist"))?[keyKey] as? String
+            ?? launcher.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "\(provider.name) ", with: "")
+    }
+
+    /// The launcher of the account with this key, wherever its title put it.
+    static func locate(_ key: String, provider: Provider) -> URL? {
+        let urls = (try? FileManager.default.contentsOfDirectory(at: Paths.folder(provider), includingPropertiesForKeys: nil)) ?? []
+        return urls.first { $0.pathExtension == "app" && self.key(of: $0, provider: provider) == key }
+    }
+
+    /// Where the account's launcher is, or goes when it's new: under its key.
+    static func url(for key: String, provider: Provider) -> URL {
+        locate(key, provider: provider) ?? Paths.launcher(named: key, provider: provider)
+    }
+
     /// Makes sure the account's copy of its app exists, is current and wears its
     /// badge. Copying clones on APFS, so it's quick and takes no real space.
     static func prepareClone(name: String, provider: Provider) async throws -> URL {
@@ -124,7 +152,7 @@ enum Launcher {
             }.value
         }
         if !fm.fileExists(atPath: clone.appending(path: "Icon\r").path) {
-            let icns = Paths.launcher(named: name, provider: provider).appending(path: "Contents/Resources/AppIcon.icns")
+            let icns = url(for: name, provider: provider).appending(path: "Contents/Resources/AppIcon.icns")
             NSWorkspace.shared.setIcon(NSImage(contentsOf: icns), forFile: clone.path)
         }
         return clone
@@ -133,18 +161,22 @@ enum Launcher {
     /// True when the launcher's script or Info.plist isn't the one this version writes.
     static func isStale(name: String, provider: Provider) -> Bool {
         guard let expected = try? script(name: name, provider: provider) else { return false }
-        let contents = Paths.launcher(named: name, provider: provider).appending(path: "Contents")
+        let contents = url(for: name, provider: provider).appending(path: "Contents")
         let script = try? String(contentsOf: contents.appending(path: "MacOS/launch"), encoding: .utf8)
         let info = NSDictionary(contentsOf: contents.appending(path: "Info.plist"))
-        return script != expected || info?["ClaudeAccountName"] as? String != name
+        return script != expected || info?[keyKey] as? String != name
             || (info?["ClaudeAccountsIconVersion"] as? Int ?? 0) < iconVersion
     }
 
-    /// Creates or refreshes a launcher. `logo` nil keeps the one already saved.
-    static func write(name: String, provider: Provider, logo: NSImage?) throws {
+    /// Creates or refreshes the launcher of the account with key `name`. `logo` nil
+    /// keeps the one already saved, and `title` nil the title.
+    static func write(name: String, provider: Provider, logo: NSImage?, title: String? = nil) throws {
         let body = try script(name: name, provider: provider)
         let fm = FileManager.default
-        let app = Paths.launcher(named: name, provider: provider)
+        let found = locate(name, provider: provider)
+        let app = found ?? Paths.launcher(named: name, provider: provider)
+        // A new account's file can only be taken by another account renamed to its name.
+        if found == nil, fm.fileExists(atPath: app.path) { throw LauncherError.taken(name) }
         let contents = app.appending(path: "Contents")
         let macOS = contents.appending(path: "MacOS"), resources = contents.appending(path: "Resources")
         try fm.createDirectory(at: macOS, withIntermediateDirectories: true)
@@ -156,7 +188,9 @@ enum Launcher {
         if let logo { try BadgeIcon.writePNG(logo, to: logoURL) }
         let savedLogo = isPersonal ? nil : NSImage(contentsOf: logoURL)
         // A launcher made by hand before this app has an icon but no Logo.png: keep it.
-        let drawnWith = (NSDictionary(contentsOf: contents.appending(path: "Info.plist"))?["ClaudeAccountsIconVersion"] as? Int) ?? 0
+        let old = NSDictionary(contentsOf: contents.appending(path: "Info.plist"))
+        let drawnWith = old?["ClaudeAccountsIconVersion"] as? Int ?? 0
+        let title = title ?? old?[titleKey] as? String ?? name
         if isPersonal || logo != nil || (savedLogo != nil && drawnWith < iconVersion) || !fm.fileExists(atPath: iconURL.path) {
             guard let icon = BadgeIcon.render(logo: savedLogo, provider: provider) else { throw LauncherError.icon }
             try BadgeIcon.writeICNS(icon, to: iconURL)
@@ -164,15 +198,16 @@ enum Launcher {
 
         let id = provider.launcherIDPrefix + (isPersonal ? "personal" : slug(name))
         let info: [String: Any] = [
-            "CFBundleName": "\(provider.name) \(name)",
-            "CFBundleDisplayName": "\(provider.name) \(name)",
+            "CFBundleName": "\(provider.name) \(title)",
+            "CFBundleDisplayName": "\(provider.name) \(title)",
             "CFBundleIdentifier": id,
             "CFBundleExecutable": "launch",
             "CFBundleIconFile": "AppIcon",
             "CFBundlePackageType": "APPL",
             "CFBundleVersion": "1",
             "LSUIElement": true,
-            "ClaudeAccountName": name,
+            keyKey: name,
+            titleKey: title,
             "ClaudeAccountsIconVersion": iconVersion,
         ]
         let plist = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
@@ -195,12 +230,42 @@ enum Launcher {
         }
     }
 
+    /// Gives an account a new title: its launcher's file takes the title's name, and
+    /// its Info.plist the title. The key, data folder and copy of the app stay, and a
+    /// running account keeps running. Returns the launcher's move, for the Dock.
+    static func rename(name: String, provider: Provider, to title: String) throws -> (from: URL, to: URL)? {
+        let fm = FileManager.default
+        let old = url(for: name, provider: provider)
+        // Beside the old one: both are in the provider's folder, but this keeps the
+        // path spelt the same way, which comparing and the Dock's tiles need.
+        let new = old.deletingLastPathComponent()
+            .appending(path: Paths.launcher(named: title, provider: provider).lastPathComponent, directoryHint: .isDirectory)
+        var move: (from: URL, to: URL)?
+        if old.lastPathComponent != new.lastPathComponent {
+            // The volume is usually case-insensitive, so after a change of case alone
+            // the new name is already there: it's this same file.
+            let caseOnly = old.lastPathComponent.caseInsensitiveCompare(new.lastPathComponent) == .orderedSame
+            if fm.fileExists(atPath: new.path), !caseOnly { throw LauncherError.taken(title) }
+            LSRegisterURL(old as CFURL, false)
+            if caseOnly {
+                let step = old.deletingLastPathComponent().appending(path: ".\(UUID().uuidString).app", directoryHint: .isDirectory)
+                try fm.moveItem(at: old, to: step)
+                try fm.moveItem(at: step, to: new)
+            } else {
+                try fm.moveItem(at: old, to: new)
+            }
+            move = (old, new)
+        }
+        try write(name: name, provider: provider, logo: nil, title: title)
+        return move
+    }
+
     static func remove(name: String, provider: Provider, deleteData: Bool) throws {
         let fm = FileManager.default
-        for url in [Paths.launcher(named: name, provider: provider), Paths.clone(named: name, provider: provider)]
-        where fm.fileExists(atPath: url.path) {
-            LSRegisterURL(url as CFURL, false)
-            try fm.removeItem(at: url)
+        for item in [url(for: name, provider: provider), Paths.clone(named: name, provider: provider)]
+        where fm.fileExists(atPath: item.path) {
+            LSRegisterURL(item as CFURL, false)
+            try fm.removeItem(at: item)
         }
         if deleteData, name != personalName, let data = provider.data(for: name), fm.fileExists(atPath: data.path) {
             try fm.trashItem(at: data, resultingItemURL: nil)
@@ -230,12 +295,13 @@ enum Launcher {
 }
 
 enum LauncherError: LocalizedError {
-    case notInstalled(Provider), unavailable(Provider), icon
+    case notInstalled(Provider), unavailable(Provider), icon, taken(String)
     var errorDescription: String? {
         switch self {
         case .notInstalled(let p): "\(p.name) isn't installed."
         case .unavailable(let p): p.unavailableReason
         case .icon: "Couldn't make the icon."
+        case .taken(let name): "Another launcher is already called \(name)."
         }
     }
 }

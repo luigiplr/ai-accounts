@@ -21,7 +21,7 @@ struct DockOptionCards: View {
         return Provider.all.compactMap { provider in
             let mine = accounts.filter { $0.provider == provider }
             return mine.isEmpty ? nil : .init(id: provider.id, icons: mine.map(\.icon),
-                                              names: mine.map { "\(provider.name) \($0.name)" })
+                                              names: mine.map { "\(provider.name) \($0.title)" })
         }
     }
 

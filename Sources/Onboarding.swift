@@ -348,6 +348,7 @@ private struct ProviderRow: View {
                             .frame(width: 26, height: 26)
                             .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                             .zIndex(Double(-i))
+                            .help(account.title)
                     }
                     if accounts.count > 4 {
                         Text("+\(accounts.count - 4)")
