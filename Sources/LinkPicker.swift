@@ -40,7 +40,7 @@ struct LinkPicker: View {
         .background(Backdrop())
         .environment(\.colorScheme, .dark)
         .onAppear {
-            targets = Router.targets(in: model)
+            targets = Router.targets(for: url, in: model)
             selection = targets.first?.id
         }
     }

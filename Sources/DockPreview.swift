@@ -2,21 +2,30 @@ import SwiftUI
 
 /// The two Dock options as small cards, each with a live miniature of the Dock
 /// showing what the option does: icons hopping into the Dock, or a stack by
-/// Downloads that fans out like the real one.
+/// Downloads (one per app) that fans out like the real one.
 struct DockOptionCards: View {
-    let icons: [NSImage]
-    var names: [String] = []
+    let accounts: [Account]
     @Binding var inDock: Bool
     @Binding var folder: Bool
     var compact = false
 
+    /// One stack per provider that has accounts, in the Dock's order.
+    private var stacks: [StackPreview.Group] {
+        Provider.all.compactMap { provider in
+            let mine = accounts.filter { $0.provider == provider }
+            return mine.isEmpty ? nil : .init(id: provider.id, icons: mine.map(\.icon),
+                                              names: mine.map { "\(provider.name) \($0.name)" })
+        }
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             card(title: "In the Dock", detail: "An icon per account", on: $inDock) {
-                PinnedPreview(icons: icons, on: inDock)
+                PinnedPreview(icons: accounts.map(\.icon), on: inDock)
             }
-            card(title: "Folder by Downloads", detail: "All of them in a stack", on: $folder) {
-                StackPreview(icons: icons, names: names, on: folder)
+            card(title: "Folder by Downloads", detail: stacks.count > 1 ? "A stack for each app" : "All of them in a stack", on: $folder) {
+                StackPreview(groups: stacks.isEmpty ? [.init(id: "none", icons: [], names: [])] : stacks, on: folder,
+                             step: compact ? 15.5 : 19)
             }
         }
     }
@@ -25,12 +34,14 @@ struct DockOptionCards: View {
                                      @ViewBuilder preview: () -> Preview) -> some View {
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
             preview()
+                .padding(.bottom, 8)
                 .frame(maxWidth: .infinity)
-                .frame(height: compact ? 104 : 116, alignment: .bottom)
+                .frame(height: compact ? 104 : 120, alignment: .bottom)
+                .background(Desktop(on: on.wrappedValue))
             HStack(alignment: .center, spacing: 8) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white)
-                    Text(detail).font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
+                    Text(detail).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                 }
                 Spacer(minLength: 4)
                 Toggle(title, isOn: on)
@@ -39,12 +50,25 @@ struct DockOptionCards: View {
                     .controlSize(.mini)
                     .tint(Theme.teal)
             }
+            .padding(.horizontal, 2)
         }
-        .padding(12)
+        .padding(10)
         .glass(radius: 14, highlighted: on.wrappedValue)
         .contentShape(Rectangle())
         .onTapGesture { on.wrappedValue.toggle() }
         .animation(.easeOut(duration: 0.2), value: on.wrappedValue)
+    }
+}
+
+/// A sliver of screen behind each mini Dock, so the room the fan needs reads as
+/// a desktop rather than an empty box.
+private struct Desktop: View {
+    let on: Bool
+    var body: some View {
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(LinearGradient(colors: [Theme.indigo.opacity(on ? 0.55 : 0.35), Theme.clay.opacity(on ? 0.32 : 0.18)],
+                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
     }
 }
 
@@ -82,16 +106,20 @@ private struct PinnedPreview: View {
     }
 }
 
-/// The right end of the Dock: Downloads, then the accounts as a stack that fans
-/// out on hover, and once when switched on.
+/// The right end of the Dock: Downloads, then a stack for each app's accounts.
+/// A stack fans out on hover, and the first one once when switched on.
 private struct StackPreview: View {
-    let icons: [NSImage]
-    let names: [String]
+    struct Group: Identifiable {
+        let id: String
+        let icons: [NSImage]
+        let names: [String]
+    }
+
+    let groups: [Group]
     let on: Bool
-    // `-ScreenshotFan YES` holds the stack open (scripts/screenshots.sh).
-    @State private var fanned = UserDefaults.standard.bool(forKey: "ScreenshotFan")
-    @State private var hovering = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// How far apart the fanned items sit: closer in the main window, where the
+    /// card is shorter.
+    let step: CGFloat
     private let tile: CGFloat = 22
 
     var body: some View {
@@ -103,32 +131,37 @@ private struct StackPreview: View {
                 .foregroundStyle(.white, Color(red: 0.25, green: 0.55, blue: 0.95))
                 .frame(width: tile, height: tile)
                 .background(RoundedRectangle(cornerRadius: tile * 0.24, style: .continuous).fill(Color(red: 0.36, green: 0.62, blue: 0.98).opacity(0.35)))
-            stack
+            ForEach(Array(groups.enumerated()), id: \.element.id) { i, group in
+                FanStack(icons: group.icons, names: group.names, on: on, fansWhenSwitchedOn: i == 0, tile: tile, step: step)
+                    .zIndex(Double(10 + groups.count - i))
+            }
             Image(systemName: "trash.fill")
                 .font(.system(size: tile * 0.5))
                 .foregroundStyle(.white.opacity(0.45))
                 .frame(width: tile, height: tile)
         }
-        .onHover { h in
-            hovering = h
-            fan(h && on)
-        }
-        .onChange(of: on) { _, now in
-            guard now, !hovering else { fan(false); return }
-            fan(true)
-            Task {
-                try? await Task.sleep(for: .milliseconds(1500))
-                if !hovering { fan(false) }
-            }
-        }
     }
+}
 
-    private var stack: some View {
+/// One Dock stack that fans out like the real one.
+private struct FanStack: View {
+    let icons: [NSImage]
+    let names: [String]
+    let on: Bool
+    let fansWhenSwitchedOn: Bool
+    let tile: CGFloat
+    let step: CGFloat
+    // `-ScreenshotFan YES` holds the first stack open (scripts/screenshots.sh).
+    @State private var fanned = false
+    @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         let shown = Array(icons.prefix(3))
         // Fanned, the items rise in an arc that bends gently right, each with its name
         // beside it, and "Open in Finder" on top, like the real stack.
         let count = shown.count + 1
-        return ZStack(alignment: .bottom) {
+        ZStack(alignment: .bottom) {
             RoundedRectangle(cornerRadius: tile * 0.24, style: .continuous)
                 .strokeBorder(.white.opacity(on ? 0 : 0.3), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
                 .frame(width: tile, height: tile)
@@ -141,7 +174,7 @@ private struct StackPreview: View {
             }
             .opacity(fanned ? 1 : 0)
             ForEach(Array(shown.enumerated()), id: \.offset) { i, icon in
-                fanItem(level: shown.count - i, label: names.indices.contains(i) ? "Claude \(names[i])" : "") {
+                fanItem(level: shown.count - i, label: names.indices.contains(i) ? names[i] : "") {
                     Image(nsImage: icon)
                         .resizable()
                         .interpolation(.high)
@@ -156,9 +189,23 @@ private struct StackPreview: View {
             }
         }
         .frame(width: tile, height: tile)
-        .zIndex(10)
         .animation(.spring(response: 0.45, dampingFraction: 0.72), value: fanned)
         .animation(.spring(response: 0.4, dampingFraction: 0.65), value: on)
+        .onHover { h in
+            hovering = h
+            fan(h && on)
+        }
+        .onAppear {
+            if fansWhenSwitchedOn, UserDefaults.standard.bool(forKey: "ScreenshotFan") { fanned = true }
+        }
+        .onChange(of: on) { _, now in
+            guard now, fansWhenSwitchedOn, !hovering else { fan(hovering && now); return }
+            fan(true)
+            Task {
+                try? await Task.sleep(for: .milliseconds(1500))
+                if !hovering { fan(false) }
+            }
+        }
     }
 
     /// One item of the fan: `level` 1 sits just above the Dock.
@@ -182,7 +229,7 @@ private struct StackPreview: View {
             // each item turned a little clockwise.
             .scaleEffect(fanned ? 0.8 : 1, anchor: .bottomTrailing)
             .rotationEffect(.degrees(fanned ? Double(n) * 1.6 : 0), anchor: .bottomTrailing)
-            .offset(x: fanned ? n * n * 0.7 : 0, y: fanned ? -n * (tile * 0.8 + 3) : 0)
+            .offset(x: fanned ? n * n * 0.7 : 0, y: fanned ? -n * step : 0)
             .animation(.spring(response: 0.42, dampingFraction: 0.72).delay(fanned ? Double(level) * 0.03 : 0), value: fanned)
     }
 
@@ -201,8 +248,9 @@ private struct MiniDock<Content: View>: View {
             .padding(.bottom, 7)
             .background {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(.white.opacity(0.1))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 1))
+                    .fill(.white.opacity(0.14))
+                    .background(.ultraThinMaterial.opacity(0.4), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white.opacity(0.2), lineWidth: 1))
             }
     }
 }

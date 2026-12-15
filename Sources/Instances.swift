@@ -1,17 +1,17 @@
 import AppKit
 
-/// Finds which accounts are running, from each Claude process's `--user-data-dir`.
+/// Finds which accounts are running, from the data folder each app was given.
 enum Instances {
-    /// Running Claude apps keyed by data folder path; the personal one is keyed by
-    /// Claude's default folder.
+    /// Running apps keyed by data folder path; a personal one is keyed by its app's
+    /// usual folder.
     static func running() -> [String: NSRunningApplication] {
         var out: [String: NSRunningApplication] = [:]
-        for app in NSWorkspace.shared.runningApplications where app.bundleIdentifier == Paths.claudeBundleID {
-            guard !app.isTerminated else { continue }
-            let args = arguments(of: app.processIdentifier) ?? []
-            let flag = "--user-data-dir="
-            let dir = args.first { $0.hasPrefix(flag) }.map { String($0.dropFirst(flag.count)) }
-            let key = URL(fileURLWithPath: dir ?? Paths.personalData.path).standardizedFileURL.path
+        for app in NSWorkspace.shared.runningApplications where !app.isTerminated {
+            guard let provider = Provider.with(bundleID: app.bundleIdentifier),
+                  let separation = provider.separation,
+                  let usual = provider.data(for: Launcher.personalName) else { continue }
+            let dir = separation.dataFolder(in: arguments(of: app.processIdentifier) ?? [])
+            let key = URL(fileURLWithPath: dir ?? usual.path).standardizedFileURL.path
             out[key] = out[key] ?? app
         }
         return out

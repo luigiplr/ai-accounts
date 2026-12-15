@@ -11,14 +11,14 @@ enum AppManagement {
     static let settingsURL = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles")!
 
     static func check() async -> State {
-        guard let claude = Paths.claudeApp else { return .unknown }
+        guard let app = Provider.all.first(where: { $0.separation?.ownCopy == true && $0.isInstalled })?.app else { return .unknown }
         let probe = Paths.instances.appending(path: ".probe-\(UUID().uuidString).app", directoryHint: .isDirectory)
         let fm = FileManager.default
         // copyItem clones on APFS, so this is quick and takes no real space.
         let copied = await Task.detached(priority: .userInitiated) { () -> Bool in
             do {
                 try fm.createDirectory(at: Paths.instances, withIntermediateDirectories: true)
-                try fm.copyItem(at: claude, to: probe)
+                try fm.copyItem(at: app, to: probe)
                 return true
             } catch { return false }
         }.value
@@ -75,7 +75,7 @@ struct PermissionHero: View {
         .animation(.spring(response: 0.4, dampingFraction: 0.6), value: allowed)
         .onAppear {
             if let p = BadgeIcon.render(logo: nil) { plain = NSImage(cgImage: p, size: NSSize(width: 180, height: 180)) }
-            let logo = Monogram.image("Work", color: Monogram.colors[0])
+            let logo = Placeholder.symbol(1).image(name: "Work")
             if let b = BadgeIcon.render(logo: logo) { badged = NSImage(cgImage: b, size: NSSize(width: 180, height: 180)) }
             showBadge = allowed || reduceMotion
         }

@@ -69,9 +69,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for url in urls {
             if url.scheme == Launcher.scheme {
                 // A launcher handing over an account whose copy needs preparing.
-                let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                    .queryItems?.first { $0.name == "account" }?.value
-                if let name { track { await self.model.openAndWait(named: name) } }
+                let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+                let name = items.first { $0.name == "account" }?.value
+                let provider = items.first { $0.name == "provider" }?.value
+                if let name { track { await self.model.openAndWait(named: name, provider: provider) } }
             } else if Router.schemes.contains(url.scheme ?? "") {
                 track { await self.model.route(url) }
             }

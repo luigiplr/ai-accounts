@@ -54,9 +54,9 @@ let fieldwork = mark { r in
 }
 
 let out = CommandLine.arguments[1]
-try Launcher.write(name: Launcher.personalName, logo: nil)
-try Launcher.write(name: "Northwind", logo: northwind)
-try Launcher.write(name: "Lumen Studio", logo: lumen)
+try Launcher.write(name: Launcher.personalName, provider: .claude, logo: nil)
+try Launcher.write(name: "Northwind", provider: .claude, logo: northwind)
+try Launcher.write(name: "Lumen Studio", provider: .claude, logo: lumen)
 // Fieldwork's mark is what the add sheet shows.
 try BadgeIcon.writePNG(fieldwork, to: URL(fileURLWithPath: out))
 

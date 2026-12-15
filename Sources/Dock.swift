@@ -11,7 +11,10 @@ enum Dock {
         return CFPreferencesCopyAppValue(key as CFString, domain) as? [[String: Any]] ?? []
     }
 
+    /// The Dock's preferences belong to the Mac's user, not the home folder, so a
+    /// demo in a throwaway home (scripts/screenshots.sh) reads them but never writes.
     private static func set(_ key: String, _ value: [[String: Any]]) {
+        guard !Paths.isThrowawayHome else { return }
         CFPreferencesSetAppValue(key as CFString, value as CFArray, domain)
     }
 
@@ -37,15 +40,17 @@ enum Dock {
         tiles(others).contains { path(of: $0) == url.path }
     }
 
-    /// Pins the apps together on the left, after Claude's own tile when it's there.
+    /// Pins the apps together on the left, after the providers' own apps when
+    /// they're there.
     static func pin(_ urls: [URL]) {
         let wanted = Set(urls.map(\.path))
         var list = tiles(apps).filter { !wanted.contains(path(of: $0) ?? "") }
-        let claude = list.lastIndex { (path(of: $0) ?? "").hasSuffix("/Claude.app") }
+        let own = Set(Provider.all.compactMap { $0.app?.path })
+        let anchor = list.lastIndex { own.contains(path(of: $0) ?? "") }
         let new = urls.map { url -> [String: Any] in
             ["tile-type": "file-tile", "tile-data": ["file-data": fileData(url)]]
         }
-        list.insert(contentsOf: new, at: claude.map { $0 + 1 } ?? list.endIndex)
+        list.insert(contentsOf: new, at: anchor.map { $0 + 1 } ?? list.endIndex)
         set(apps, list)
         restart()
     }
@@ -56,47 +61,73 @@ enum Dock {
         restart()
     }
 
-    /// Adds the folder on the right as a stack sorted by name, like Downloads.
-    static func addFolder(_ url: URL) {
-        var list = tiles(others).filter { path(of: $0) != url.path }
-        list.append([
-            "tile-type": "directory-tile",
-            "tile-data": [
-                "file-data": fileData(url),
-                "arrangement": 1, // by name
-                "displayas": 0,   // stack
-                "showas": 0,      // automatic
-            ] as [String: Any],
-        ])
+    /// Adds each folder that isn't there yet on the right, as a stack sorted by
+    /// name, like Downloads.
+    static func addFolders(_ urls: [URL]) {
+        var list = tiles(others)
+        let present = Set(list.compactMap(path))
+        let missing = urls.filter { !present.contains($0.path) }
+        guard !missing.isEmpty else { return }
+        for url in missing {
+            list.append([
+                "tile-type": "directory-tile",
+                "tile-data": [
+                    "file-data": fileData(url),
+                    "arrangement": 1, // by name
+                    "displayas": 0,   // stack
+                    "showas": 0,      // automatic
+                ] as [String: Any],
+            ])
+        }
         set(others, list)
         restart()
     }
 
-    static func removeFolder(_ url: URL) {
-        set(others, tiles(others).filter { path(of: $0) != url.path })
+    static func removeFolders(_ urls: [URL]) {
+        let gone = Set(urls.map(\.path))
+        let list = tiles(others)
+        let kept = list.filter { !gone.contains(path(of: $0) ?? "") }
+        guard kept.count != list.count else { return }
+        set(others, kept)
         restart()
     }
 
     /// Points tiles under `old` at the same paths under `new` (after the folder moved).
     static func repath(from old: URL, to new: URL) {
+        rewrite { p in
+            p == old.path || p.hasPrefix(old.path + "/") ? new.path + p.dropFirst(old.path.count) : nil
+        }
+    }
+
+    /// Points tiles at exactly these paths at where they moved.
+    static func repath(_ moves: [(from: URL, to: URL)]) {
+        guard !moves.isEmpty else { return }
+        let map = Dictionary(moves.map { ($0.from.path, $0.to.path) }, uniquingKeysWith: { first, _ in first })
+        rewrite { map[$0] }
+    }
+
+    /// Gives each tile that `newPath` maps its new path. Writes and restarts the
+    /// Dock only when something changed.
+    private static func rewrite(_ newPath: (String) -> String?) {
         var changed = false
         for key in [apps, others] {
+            var touched = false
             let list = tiles(key).map { tile -> [String: Any] in
-                guard let p = path(of: tile), p == old.path || p.hasPrefix(old.path + "/") else { return tile }
-                changed = true
-                let moved = URL(fileURLWithPath: new.path + p.dropFirst(old.path.count))
+                guard let p = path(of: tile), let moved = newPath(p) else { return tile }
+                touched = true
                 var tile = tile
                 var data = tile["tile-data"] as? [String: Any] ?? [:]
-                data["file-data"] = fileData(moved)
+                data["file-data"] = fileData(URL(fileURLWithPath: moved))
                 tile["tile-data"] = data
                 return tile
             }
-            set(key, list)
+            if touched { set(key, list); changed = true }
         }
         if changed { restart() }
     }
 
     private static func restart() {
+        guard !Paths.isThrowawayHome else { return }
         CFPreferencesAppSynchronize(domain)
         Launcher.run("/usr/bin/killall", ["Dock"])
     }

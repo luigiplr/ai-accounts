@@ -8,10 +8,12 @@ import AppKit
 /// is open, otherwise after asking. Claude sets itself back as the handler each time
 /// it starts, so the launchers and this app take it back (see `claim`).
 enum Router {
-    static let schemes = ["claude", "msauth.com.anthropic.claudefordesktop"]
+    static let schemes = Provider.all.flatMap { $0.linkSchemes }
 
-    /// Makes this app the handler for Claude's link schemes.
+    /// Makes this app the handler for the providers' link schemes. Not for a demo
+    /// in a throwaway home folder, which would take them from the real app.
     static func claim() {
+        guard !Paths.isThrowawayHome else { return }
         let me = Bundle.main.bundleURL.standardizedFileURL
         for scheme in schemes {
             guard let probe = URL(string: "\(scheme)://"),
@@ -22,11 +24,12 @@ enum Router {
 
     /// Where a link can go: open accounts first, most recently opened first.
     @MainActor
-    static func targets(in model: Model) -> [Account] {
-        let open = model.accounts
+    static func targets(for url: URL, in model: Model) -> [Account] {
+        let accounts = model.accounts.filter { $0.provider.linkSchemes.contains(url.scheme ?? "") }
+        let open = accounts
             .filter(model.isRunning)
             .sorted { (model.running[$0.dataKey]?.launchDate ?? .distantPast) > (model.running[$1.dataKey]?.launchDate ?? .distantPast) }
-        return open + model.accounts.filter { !model.isRunning($0) }
+        return open + accounts.filter { !model.isRunning($0) }
     }
 
     /// Hands `url` to `account`, starting it first if it's closed.

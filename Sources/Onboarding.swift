@@ -65,8 +65,8 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title("Claude accounts, side by side")
-            subtitle("A separate Claude for each account, all open at once.")
+            title("Your AI accounts, side by side")
+            subtitle("A separate app for each account, all open at once.")
             VStack(alignment: .leading, spacing: 16) {
                 feature("person.2.fill", "Separate sign-ins", "Chats and settings stay with their account.")
                 feature("app.badge.fill", "A logo on each icon", "See which one is which in the Dock.")
@@ -80,15 +80,17 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 0) {
             title("One permission")
             subtitle("App Management lets an open account show its logo in the Dock.")
-            if !model.claudeInstalled {
+            if !model.hasApp {
                 HStack(spacing: 10) {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.clay)
-                    Text("Claude Desktop isn't installed.")
+                    Text("No apps to set up yet.")
                         .font(.system(size: 12.5, weight: .medium)).foregroundStyle(.white)
                     Spacer()
-                    Link("Get Claude", destination: URL(string: "https://claude.ai/download")!)
-                        .buttonStyle(PillButtonStyle())
-                    Button("Check") { model.load(); if model.claudeInstalled { recheck() } }
+                    ForEach(Provider.all.filter { $0.isAvailable && $0.download != nil }) { provider in
+                        Link("Get \(provider.name)", destination: provider.download!)
+                            .buttonStyle(PillButtonStyle())
+                    }
+                    Button("Check") { model.load(); if model.hasApp { recheck() } }
                         .buttonStyle(PillButtonStyle())
                 }
                 .padding(12)
@@ -106,10 +108,10 @@ struct OnboardingView: View {
                 .padding(.top, 14)
                 .transition(.opacity)
             }
-            note("It only changes this app's own copies of Claude.")
+            note("It only changes the copies this app makes.")
         }
         .animation(.snappy, value: appManagement)
-        .onAppear { if appManagement == .unknown, model.claudeInstalled { recheck() } }
+        .onAppear { if appManagement == .unknown, model.hasApp { recheck() } }
     }
 
     private func step(_ n: Int, _ text: String) -> some View {
@@ -129,27 +131,37 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 0) {
             title("Your Dock")
             subtitle("You can change these any time.")
-            DockOptionCards(icons: model.accounts.map(\.icon), names: model.accounts.map(\.name), inDock: $dockApps, folder: $dockFolder)
+            DockOptionCards(accounts: model.accounts, inDock: $dockApps, folder: $dockFolder)
             .padding(.top, 26)
             note("The Dock reloads for a second when these change.")
         }
     }
 
+    /// True once there's an account besides the Personal ones.
+    private var hasAdded: Bool { model.accounts.contains { !$0.isPersonal } }
+
     private var firstAccount: some View {
-        let ready = model.accounts.count > 1
-        return VStack(alignment: .leading, spacing: 0) {
-            title(ready ? "You're all set" : "Add your first account")
-            subtitle(ready
+        VStack(alignment: .leading, spacing: 0) {
+            title(hasAdded ? "You're all set" : "Add your first account")
+            subtitle(hasAdded
                      ? "Your accounts are ready. Add more any time."
-                     : "Personal is the Claude you're signed in to now. Add one for work or a client.")
+                     : "Personal is the sign-in you use now. Add one for work or a client.")
+            VStack(spacing: 8) {
+                ForEach(Provider.all) { provider in
+                    ProviderRow(provider: provider, count: model.accounts.filter { $0.provider == provider }.count,
+                                installed: provider.isInstalled)
+                }
+            }
+            .padding(.top, 24)
             Button {
                 countBeforeAdding = model.accounts.count
                 adding = true
             } label: {
-                Label(ready ? "Add Another" : "Add Account", systemImage: "plus")
+                Label(hasAdded ? "Add Another" : "Add Account", systemImage: "plus")
             }
-            .buttonStyle(PillButtonStyle(prominent: !ready, large: true))
-            .padding(.top, 28)
+            .buttonStyle(PillButtonStyle(prominent: !hasAdded, large: true))
+            .disabled(!model.hasApp)
+            .padding(.top, 20)
         }
     }
 
@@ -176,9 +188,9 @@ struct OnboardingView: View {
                     .buttonStyle(PillButtonStyle(large: true))
             }
             Button(primaryTitle, action: next)
-                .buttonStyle(PillButtonStyle(prominent: !(page == 3 && model.accounts.count <= 1), large: true))
+                .buttonStyle(PillButtonStyle(prominent: !(page == 3 && !hasAdded), large: true))
                 .keyboardShortcut(.defaultAction)
-                .disabled(page == 1 && (!model.claudeInstalled || appManagement == .checking))
+                .disabled(page == 1 && (!model.hasApp || appManagement == .checking))
         }
     }
 
@@ -187,7 +199,7 @@ struct OnboardingView: View {
         case 0: "Get Started"
         case 1: appManagement == .blocked ? "Open Settings" : appManagement == .checking ? "Checking…" : "Continue"
         case 2: "Continue"
-        default: model.accounts.count > 1 ? "Done" : "Skip for Now"
+        default: hasAdded ? "Done" : "Skip for Now"
         }
     }
 
@@ -295,5 +307,60 @@ struct OnboardingView: View {
         }
         .padding(12)
         .glass()
+    }
+}
+
+/// One app on the last setup step: ready with its accounts, not installed, or
+/// unable to keep accounts apart, with the reason.
+private struct ProviderRow: View {
+    let provider: Provider
+    let count: Int
+    let installed: Bool
+
+    private var detail: String {
+        if let reason = provider.unavailableReason { return reason }
+        if !installed { return "Not installed" }
+        return count == 1 ? "1 account" : "\(count) accounts"
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(nsImage: provider.icon)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: 30, height: 30)
+                .saturation(provider.isAvailable ? 1 : 0)
+                .opacity(provider.isAvailable && installed ? 1 : 0.7)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(provider.name)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(.white.opacity(provider.isAvailable ? 1 : 0.7))
+                Text(detail)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            if provider.isAvailable, !installed, let download = provider.download {
+                Link("Get \(provider.name)", destination: download)
+                    .buttonStyle(PillButtonStyle())
+            } else if provider.isAvailable {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 17))
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(.white, Theme.teal)
+            } else {
+                Text("Not available")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1))
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .glass(radius: 12)
+        .accessibilityElement(children: .combine)
     }
 }
