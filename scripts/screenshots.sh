@@ -27,38 +27,35 @@ for w in list where (w["kCGWindowOwnerPID"] as? Int) == pid && (w["kCGWindowLaye
 SWIFT
 swiftc -O -o "$DEMO/winid" "$DEMO/winid.swift"
 
-shot() { # shot <name> <args...>: launch, wait, capture the frontmost window of that process
-  out=$1; shift
+shot() { # shot <name> <smallest|-> <args...>: launch, then capture its window with ScreenCaptureKit
+  out=$1; pick=$2; shift 2
   CFFIXED_USER_HOME="$DEMO" "$APP" "$@" >/dev/null 2>&1 &
   pid=$!
-  win=""
-  for _ in 1 2 3 4 5 6 7 8 9 10; do
-    sleep 1
-    win=$("$DEMO/winid" $pid | head -1)
-    [ -n "$win" ] && break
-  done
-  sleep 2.5 # let the entrance animations settle
-  if [ -n "$win" ]; then
-    screencapture -l "$win" -x "screenshots/$out.png"
+  sleep 3.5 # let the window settle and its entrance animations finish
+  if "$DEMO/record" $pid 0 "screenshots/$out.png" "$pick" && [ -s "screenshots/$out.png" ]; then
     sips -Z 1400 "screenshots/$out.png" >/dev/null # keep the repo light
     echo "screenshots/$out.png"
+  else
+    echo "screenshots/$out.png: no window" >&2
   fi
   kill $pid 2>/dev/null || true
   wait $pid 2>/dev/null || true
 }
 
-shot welcome -onboarded NO -OnboardingStartPage 0
-shot setup -onboarded NO -OnboardingStartPage 1 -ScreenshotPermission blocked
-shot accounts -onboarded YES -ScreenshotDockOn YES
-shot add-account -onboarded YES -ScreenshotAddSheet YES -ScreenshotName Fieldwork -ScreenshotLogo "$DEMO/fieldwork.png"
+swiftc -O -o "$DEMO/record" scripts/demo/record.swift
+shot welcome - -onboarded NO -OnboardingStartPage 0
+shot setup - -onboarded NO -OnboardingStartPage 1 -ScreenshotPermission blocked
+shot accounts - -onboarded YES -ScreenshotDockOn YES
+shot add-account smallest -onboarded YES -ScreenshotAddSheet YES -ScreenshotName Fieldwork -ScreenshotLogo "$DEMO/fieldwork.png"
 
 # demo.gif: the main window playing its Dock options, captured with
 # ScreenCaptureKit (only this app's window, whatever else is on screen).
 swiftc -O -o "$DEMO/gif" scripts/demo/gif.swift
-swiftc -O -o "$DEMO/record" scripts/demo/record.swift
 mkdir -p "$DEMO/frames"
+sleep 1 # the last screenshot's copy of the app is still quitting
 CFFIXED_USER_HOME="$DEMO" "$APP" -onboarded YES -ScreenshotDemo YES >/dev/null 2>&1 &
 pid=$!
+sleep 1
 "$DEMO/record" $pid 5.6 "$DEMO/frames"
 kill $pid 2>/dev/null || true
 wait $pid 2>/dev/null || true

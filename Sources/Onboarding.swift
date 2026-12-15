@@ -65,8 +65,8 @@ struct OnboardingView: View {
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title("Claude accounts, side by side")
-            subtitle("A separate Claude for each account, all open at once.")
+            title("Your AI accounts, side by side")
+            subtitle("Personal and work, each signed in and open at once.")
             VStack(alignment: .leading, spacing: 16) {
                 feature("person.2.fill", "Separate sign-ins", "Chats and settings stay with their account.")
                 feature("app.badge.fill", "A logo on each icon", "See which one is which in the Dock.")
@@ -106,7 +106,7 @@ struct OnboardingView: View {
                 .padding(.top, 14)
                 .transition(.opacity)
             }
-            note("It only changes this app's own copies of Claude.")
+            note("It only changes this app's own copies of your apps.")
         }
         .animation(.snappy, value: appManagement)
         .onAppear { if appManagement == .unknown, model.claudeInstalled { recheck() } }
