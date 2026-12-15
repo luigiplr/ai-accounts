@@ -9,12 +9,35 @@ name="AI Accounts"
 app="build/$name.app"
 rm -rf build && mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" build/obj
 
+# The compiler also writes out the App Intents' constant values (Intents.swift),
+# for the metadata step below.
+echo '["AppIntent","AppEntity","EntityQuery","EnumerableEntityQuery","AppShortcutsProvider","AppEnum","TransientEntity","DynamicOptionsProvider"]' > build/obj/intents.json
 for arch in arm64 x86_64; do
-  swiftc -O -parse-as-library -target "$arch-apple-macos14.0" -o "build/obj/app-$arch" Sources/*.swift
+  swiftc -O -wmo -parse-as-library -module-name AIAccounts -target "$arch-apple-macos14.0" \
+    -emit-const-values-path "build/obj/app-$arch.swiftconstvalues" \
+    -Xfrontend -const-gather-protocols-file -Xfrontend build/obj/intents.json \
+    -o "build/obj/app-$arch" Sources/*.swift
 done
 lipo -create build/obj/app-arm64 build/obj/app-x86_64 -output "$app/Contents/MacOS/AIAccounts"
 
 cp assets/AppIcon.icns "$app/Contents/Resources/"
+
+# Shortcuts, Siri and Spotlight find the app's actions in Metadata.appintents,
+# made by Xcode's App Intents metadata processor. The Command Line Tools don't
+# have it; without it the app works the same but offers no actions.
+if processor=$(xcrun --find appintentsmetadataprocessor 2>/dev/null) && xcode=$(xcodebuild -version 2>/dev/null); then
+  ls "$PWD"/Sources/*.swift > build/obj/sources.txt
+  echo "$PWD/build/obj/app-arm64.swiftconstvalues" > build/obj/constvalues.txt
+  "$processor" --output "$app/Contents/Resources" --module-name AIAccounts \
+    --toolchain-dir "$(dirname "$(dirname "$(dirname "$(xcrun --find swiftc)")")")" \
+    --sdk-root "$(xcrun --show-sdk-path)" --xcode-version "$(echo "$xcode" | awk '/Build version/ { print $3 }')" \
+    --platform-family macOS --deployment-target 14.0 --target-triple arm64-apple-macos14.0 \
+    --source-file-list build/obj/sources.txt --swift-const-vals-list build/obj/constvalues.txt \
+    2> build/obj/appintents.log || { cat build/obj/appintents.log >&2; exit 1; }
+else
+  echo "note: no Xcode, so no Shortcuts actions (Metadata.appintents)" >&2
+fi
+
 # Each provider's icon, for the setup and hero stacks when that app isn't installed.
 cp assets/providers/provider-*.png "$app/Contents/Resources/"
 
