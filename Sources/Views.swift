@@ -43,19 +43,29 @@ struct MainView: View {
     /// The right-hand column's trailing edge.
     private let edge: CGFloat = 28
 
+    /// The account list, or the Dock page in its place (after adding an account,
+    /// from the Dock button, or from View, Dock Options…), sliding in from the right.
     var body: some View {
-        HStack(spacing: 0) {
-            hero
-                .frame(width: 360)
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .padding(.trailing, edge)
-                .padding(.top, 48)
-                .padding(.bottom, 24)
+        ZStack {
+            if model.showingDockOptions {
+                DockPage { withAnimation(.snappy(duration: 0.35)) { model.showingDockOptions = false } }
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else {
+                HStack(spacing: 0) {
+                    hero
+                        .frame(width: 360)
+                    content
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                        .padding(.trailing, edge)
+                        .padding(.top, 48)
+                        .padding(.bottom, 24)
+                }
+                .transition(.move(edge: .leading).combined(with: .opacity))
+            }
         }
+        .animation(.snappy(duration: 0.35), value: model.showingDockOptions)
         .sheet(isPresented: $adding) { LogoSheet(account: nil, provider: addingFor) }
         .sheet(item: $editing) { LogoSheet(account: $0) }
-        .sheet(isPresented: $model.showingDockOptions) { DockSheet() }
         .onAppear {
             if let name = UserDefaults.standard.string(forKey: "ScreenshotEdit") {
                 editing = model.accounts.first { $0.title == name }
@@ -120,7 +130,7 @@ struct MainView: View {
                     Text("Accounts")
                         .font(.system(size: 30, weight: .semibold))
                         .foregroundStyle(.white)
-                    Text("Each one has its own sign-in. Open as many as you like.")
+                    Text("Each one has its own sign-in.")
                         .font(.system(size: 13.5))
                         .foregroundStyle(.white.opacity(0.65))
                         .fixedSize(horizontal: false, vertical: true)

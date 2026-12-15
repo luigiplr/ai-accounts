@@ -12,8 +12,8 @@ struct LogoSheet: View {
     @EnvironmentObject var model: Model
     @Environment(\.dismiss) private var dismiss
     let account: Account?
-    /// Whether adding goes on to the Dock step when an option is off. Setup has a
-    /// Dock step of its own.
+    /// Whether adding goes on to the Dock page when an option is off. Setup has a
+    /// Dock page of its own.
     let offersDock: Bool
 
     // Everything the sheet shows first is set here, not on appear, so it opens in
@@ -32,11 +32,6 @@ struct LogoSheet: View {
     @State private var explaining: Provider?
     /// The edited account's logo as it was, to tell whether it changed.
     @State private var savedLogo: NSImage?
-    /// 0 the account, 1 the Dock (after adding).
-    @State private var step = 0
-    /// The keys of the accounts this sheet added, one per app. Back from the Dock
-    /// step shows them again, and saving then edits them instead of adding more.
-    @State private var addedKey: String?
     @FocusState private var nameFocused: Bool
 
     /// `provider`: the app to add for, when the sheet was opened from its card.
@@ -81,15 +76,7 @@ struct LogoSheet: View {
     private static let generic: Set<String> = ["personal", "work", "home", "side project", "school", "family", "main", "default", "me", "test"]
     private var nameProblem: String? {
         if let account { return model.problem(with: name, for: [account.provider], renaming: account) }
-        if addedKey != nil {
-            return providers.lazy.compactMap { p in model.problem(with: name, for: [p], renaming: added.first { $0.provider == p }) }.first
-        }
         return model.problem(with: name, for: providers)
-    }
-    /// The accounts this sheet added, after Back from the Dock step.
-    private var added: [Account] {
-        guard let addedKey else { return [] }
-        return model.accounts.filter { $0.key == addedKey && providers.contains($0.provider) }
     }
     private var canSave: Bool {
         // Editing with nothing picked keeps the icon an account made by hand came with.
@@ -108,64 +95,28 @@ struct LogoSheet: View {
         }
     }
 
-    /// The pages are laid out together, both always measured, so the sheet keeps one
-    /// height and the pages only slide; the footer below them never moves. The Dock
-    /// page is there only when adding can lead to it.
     var body: some View {
         VStack(spacing: 0) {
-            ZStack(alignment: .topLeading) {
-                form
-                    .offset(x: step == 0 ? 0 : -Self.width)
-                    .opacity(step == 0 ? 1 : 0)
-                    .disabled(step != 0)
-                    .accessibilityHidden(step != 0)
-                if hasDockPage {
-                    DockStep()
-                        .offset(x: step == 1 ? 0 : Self.width)
-                        .opacity(step == 1 ? 1 : 0)
-                        .disabled(step != 1)
-                        .accessibilityHidden(step != 1)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-            footer.padding(.top, 20)
+            form
+            footer.padding(.top, 18)
         }
         .padding(24)
-        .frame(width: Self.width)
-        .clipped()
+        .frame(width: 580)
         .background(Backdrop())
         .environment(\.colorScheme, .dark)
-        .onExitCommand { dismiss() }
     }
 
-    private static let width: CGFloat = 580
-    private var hasDockPage: Bool { offersDock && account == nil }
-
-    /// Back on the left; Cancel and the main action on the right, in the same place
-    /// on every page.
+    /// Cancel and the main action, on the right.
     private var footer: some View {
         HStack(spacing: 8) {
-            if hasDockPage {
-                Button("Back") { withAnimation(.snappy(duration: 0.35)) { step = 0 } }
-                    .buttonStyle(PillButtonStyle(large: true))
-                    .opacity(step == 1 ? 1 : 0)
-                    .disabled(step != 1)
-            }
             Spacer()
-            if step == 0 {
-                Button("Cancel") { dismiss() }
-                    .buttonStyle(PillButtonStyle(large: true))
-                    .keyboardShortcut(.cancelAction)
-                Button(addTitle, action: save)
-                    .buttonStyle(PillButtonStyle(prominent: true, large: true))
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canSave)
-            } else {
-                // The account is added by now, so this only closes.
-                Button("Done") { dismiss() }
-                    .buttonStyle(PillButtonStyle(prominent: true, large: true))
-                    .keyboardShortcut(.defaultAction)
-            }
+            Button("Cancel") { dismiss() }
+                .buttonStyle(PillButtonStyle(large: true))
+                .keyboardShortcut(.cancelAction)
+            Button(addTitle, action: save)
+                .buttonStyle(PillButtonStyle(prominent: true, large: true))
+                .keyboardShortcut(.defaultAction)
+                .disabled(!canSave)
         }
     }
 
@@ -218,7 +169,7 @@ struct LogoSheet: View {
                 Text(account == nil ? "New account" : "Edit account")
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(.white)
-                if account == nil { providerChips.disabled(addedKey != nil) }
+                if account == nil { providerChips }
                 GlassField(icon: "person.crop.square", prompt: "Name, like Work or a company", text: $name)
                     .focused($nameFocused)
                 GlassField(icon: "globe", prompt: "Website (optional)", text: $website)
@@ -394,7 +345,7 @@ struct LogoSheet: View {
     }
 
     private var addTitle: String {
-        guard account == nil, addedKey == nil else { return "Save" }
+        guard account == nil else { return "Save" }
         return providers.count > 1 ? "Add \(providers.count) Accounts" : "Add Account"
     }
 
@@ -524,20 +475,12 @@ struct LogoSheet: View {
             return
         }
         guard let logo else { return }
-        // With both Dock options on, the new launcher has joined the Dock already.
+        // With both Dock options on, the new launcher has joined the Dock already;
+        // otherwise the main window goes on to its Dock page.
         let dockDone = model.inDock && model.folderInDock
-        if addedKey != nil {
-            // Back from the Dock step: change what was added rather than add it again.
-            for account in added { model.edit(account, title: name, logo: .set(logo), website: website) }
-        } else {
-            guard model.add(name: name, providers: providers, logo: logo, website: website.trimmingCharacters(in: .whitespaces)) else { return }
-            addedKey = accountName
-        }
-        if hasDockPage, !dockDone {
-            withAnimation(.snappy(duration: 0.35)) { step = 1 }
-        } else {
-            dismiss()
-        }
+        guard model.add(name: name, providers: providers, logo: logo, website: website.trimmingCharacters(in: .whitespaces)) else { return }
+        dismiss()
+        if offersDock, !dockDone { model.showingDockOptions = true }
     }
 }
 
