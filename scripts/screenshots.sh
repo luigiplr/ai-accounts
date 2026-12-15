@@ -5,9 +5,15 @@
 set -eu
 cd "$(dirname "$0")/.."
 [ -d "build/AI Accounts.app" ] || sh scripts/build.sh
-APP="build/AI Accounts.app/Contents/MacOS/AIAccounts"
 DEMO=$(mktemp -d)
-trap 'rm -rf "$DEMO"' EXIT
+trap 'rm -rf "$DEMO"; defaults delete io.github.luigiplr.ai-accounts.screenshots >/dev/null 2>&1 || true' EXIT
+# A copy under its own bundle ID and without URL types: a throwaway home moves
+# files, not preferences, so the real app's settings (window size) and link
+# handlers stay untouched.
+cp -R "build/AI Accounts.app" "$DEMO/Shots.app"
+/usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier io.github.luigiplr.ai-accounts.screenshots" -c "Delete :CFBundleURLTypes" "$DEMO/Shots.app/Contents/Info.plist"
+codesign --force -s - "$DEMO/Shots.app" >/dev/null 2>&1
+APP="$DEMO/Shots.app/Contents/MacOS/AIAccounts"
 mkdir -p screenshots "$DEMO/Library/Preferences"
 
 srcs=$(ls Sources/*.swift | grep -v '/App.swift$')

@@ -209,7 +209,7 @@
   .cloud span:nth-child(3) { left: 30%; top: 0; width: 40%; height: 45%; background: radial-gradient(closest-side, #ffb26b, rgba(255, 178, 107, 0)); animation: drift 12s ease-in-out infinite alternate; }
   .cloud span:nth-child(4) { right: 14%; bottom: 0; width: 34%; height: 46%; background: radial-gradient(closest-side, #57c9b0, rgba(87, 201, 176, 0)); animation: drift 15s ease-in-out infinite alternate-reverse; }
   @keyframes drift { to { transform: translate3d(3%, -4%, 0) scale(1.06); } }
-  .screen { position: relative; z-index: 1; width: min(940px, 100%); margin-inline: auto; border-radius: 16px; overflow: hidden; background: #2b2150; box-shadow: 0 50px 100px -20px rgba(42, 29, 77, 0.45), 0 0 0 1px rgba(23, 20, 31, 0.08); aspect-ratio: 1720 / 1264; }
+  .screen { position: relative; z-index: 1; width: min(940px, 100%); margin-inline: auto; border-radius: 16px; overflow: hidden; background: #2b2150; box-shadow: 0 50px 100px -20px rgba(42, 29, 77, 0.45), 0 0 0 1px rgba(23, 20, 31, 0.08); aspect-ratio: 1920 / 1480; }
   .screen img { width: 100%; height: 100%; object-fit: cover; }
 
   /* Entrance, once on load */
@@ -382,7 +382,7 @@
       <div class="cloud" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
       <div class="wrap">
         <div class="screen">
-          <img src="/hero.jpg" width="1720" height="1264" fetchpriority="high"
+          <img src="/hero.jpg" width="1920" height="1480" fetchpriority="high"
                alt="AI Accounts' main window: a stack of app icons wearing company badges, a list of accounts each with an Open button, and the Dock options switched on.">
         </div>
       </div>
