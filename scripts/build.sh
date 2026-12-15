@@ -77,6 +77,22 @@ cat > "$app/Contents/Info.plist" <<EOF
       <key>CFBundleURLName</key><string>Vibe links, passed on to the right account</string>
       <key>CFBundleURLSchemes</key><array><string>lechat</string></array>
     </dict>
+    <dict>
+      <key>CFBundleURLName</key><string>Cursor links, passed on to the right account</string>
+      <key>CFBundleURLSchemes</key><array><string>cursor</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleURLName</key><string>Devin links, passed on to the right account</string>
+      <key>CFBundleURLSchemes</key><array><string>devin</string><string>windsurf</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleURLName</key><string>Qwen links, passed on to the right account</string>
+      <key>CFBundleURLSchemes</key><array><string>qwen</string></array>
+    </dict>
+    <dict>
+      <key>CFBundleURLName</key><string>DeepSeek Harness links, passed on to the right account</string>
+      <key>CFBundleURLSchemes</key><array><string>dsh</string></array>
+    </dict>
   </array>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHumanReadableCopyright</key><string>© 2026 Luigi Poole. MIT License. Not made by or affiliated with Anthropic.</string>
