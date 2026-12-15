@@ -11,6 +11,10 @@ export default {
     if (url.pathname === "/download" || url.pathname === "/download/") {
       return Response.redirect(ZIP, 302);
     }
+    // The share image was og.png once; link previews cached with that address still find it.
+    if (url.pathname === "/og.png") {
+      return Response.redirect(`https://${HOME}/og.jpg`, 301);
+    }
     if (url.hostname !== HOME) {
       return Response.redirect(`https://${HOME}${url.pathname}${url.search}`, 301);
     }
