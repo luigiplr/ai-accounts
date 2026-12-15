@@ -12,6 +12,22 @@ enum BadgeIcon {
     }
 
     /// A clean app-shaped tile, for an app that isn't installed: no logo, no letter.
+    /// An app icon in the macOS shape: one that already has the usual margin is kept
+    /// as it is; a full-bleed square is clipped to the rounded square inside the margin.
+    static func iconShaped(_ image: NSImage) -> NSImage {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return image }
+        let rep = NSBitmapImageRep(cgImage: cg)
+        let corner = rep.colorAt(x: 1, y: 1)?.alphaComponent ?? 0
+        guard corner > 0.5 else { return image } // transparent corner: already shaped
+        let size = NSSize(width: canvas, height: canvas)
+        return NSImage(size: size, flipped: false) { r in
+            let body = r.insetBy(dx: r.width * 100 / 1024, dy: r.height * 100 / 1024)
+            NSBezierPath(roundedRect: body, xRadius: body.width * 0.225, yRadius: body.width * 0.225).addClip()
+            image.draw(in: body)
+            return true
+        }
+    }
+
     static let neutralTile: NSImage = NSImage(size: NSSize(width: 1024, height: 1024), flipped: false) { _ in
         let shape = NSBezierPath(roundedRect: body, xRadius: body.width * 0.225, yRadius: body.width * 0.225)
         NSGradient(starting: NSColor(white: 0.97, alpha: 1), ending: NSColor(white: 0.80, alpha: 1))?.draw(in: shape, angle: -90)
@@ -147,9 +163,7 @@ enum SampleIcons {
     /// Pinned in the Dock: each provider's Work, then each one's Personal.
     static var pinned: [NSImage] { work + home }
 
-    private static func base(_ provider: Provider) -> NSImage {
-        provider.isInstalled ? provider.icon : BadgeIcon.neutralTile
-    }
+    private static func base(_ provider: Provider) -> NSImage { provider.icon }
 
     private static func make(symbol: Int) -> [NSImage] {
         let logo = Placeholder.symbol(symbol).image(name: "")

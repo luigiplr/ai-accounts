@@ -15,6 +15,8 @@ done
 lipo -create build/obj/app-arm64 build/obj/app-x86_64 -output "$app/Contents/MacOS/AIAccounts"
 
 cp assets/AppIcon.icns "$app/Contents/Resources/"
+# Each provider's icon, for the setup and hero stacks when that app isn't installed.
+cp assets/providers/provider-*.png "$app/Contents/Resources/"
 
 cat > "$app/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>

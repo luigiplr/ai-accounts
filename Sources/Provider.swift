@@ -61,10 +61,16 @@ struct Provider: Identifiable, Hashable {
         app.flatMap { NSDictionary(contentsOf: $0.appending(path: "Contents/Info.plist"))?["CFBundleExecutable"] as? String } ?? name
     }
 
-    /// The installed app's own icon. None of the app's artwork ships with this one,
-    /// so without the app it's the plain neutral tile.
+    /// The installed app's own icon. Without the app, its icon as it ships in this
+    /// one's Resources (`provider-<id>.png`, for the setup and hero stacks), fitted to
+    /// the macOS icon shape; failing that, the plain neutral tile.
     var icon: NSImage {
-        app.map { NSWorkspace.shared.icon(forFile: $0.path) } ?? BadgeIcon.neutralTile
+        if let app { return NSWorkspace.shared.icon(forFile: app.path) }
+        if let url = Bundle.main.url(forResource: "provider-\(id)", withExtension: "png"),
+           let image = NSImage(contentsOf: url) {
+            return BadgeIcon.iconShaped(image)
+        }
+        return BadgeIcon.neutralTile
     }
 
     /// Bundle IDs of its launchers start with this.
