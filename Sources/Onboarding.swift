@@ -13,6 +13,7 @@ struct OnboardingView: View {
     @State private var dockFolder = true
     @State private var adding = false
     @State private var countBeforeAdding = 0
+    @State private var addingFor: Provider?
 
     private let pages = 4
 
@@ -43,7 +44,7 @@ struct OnboardingView: View {
         }
         .sheet(isPresented: $adding, onDismiss: {
             if model.accounts.count > countBeforeAdding { finish() }
-        }) { LogoSheet(account: nil) }
+        }) { LogoSheet(account: nil, provider: addingFor) }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             // Back from System Settings: check again.
             if page == 1, appManagement == .blocked { recheck() }
@@ -57,7 +58,7 @@ struct OnboardingView: View {
         case 0: HeroStack(icons: [NSApp.applicationIconImage], size: 170)
         case 1: PermissionHero(allowed: appManagement == .allowed)
         case 2: Orb(symbol: "dock.rectangle", tint: Color(red: 0.45, green: 0.50, blue: 0.95))
-        default: HeroStack(icons: model.accounts.map(\.icon), size: 140, trailingPlus: true)
+        default: HeroStack(icons: SampleIcons.work.reversed(), size: 140, trailingPlus: true)
         }
     }
 
@@ -131,7 +132,7 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 0) {
             title("Your Dock")
             subtitle("You can change these any time.")
-            DockOptionCards(accounts: model.accounts, inDock: $dockApps, folder: $dockFolder)
+            DockOptionCards(accounts: nil, inDock: $dockApps, folder: $dockFolder)
             .padding(.top, 26)
             note("The Dock reloads for a second when these change.")
         }
@@ -146,23 +147,31 @@ struct OnboardingView: View {
             subtitle(hasAdded
                      ? "Your accounts are ready. Add more any time."
                      : "Personal is the sign-in you use now. Add one for work or a client.")
+            // Only what works: each app that has accounts or can have them.
             VStack(spacing: 8) {
-                ForEach(Provider.all) { provider in
-                    ProviderRow(provider: provider, count: model.accounts.filter { $0.provider == provider }.count,
-                                installed: provider.isInstalled)
+                ForEach(model.ready) { provider in
+                    ProviderRow(provider: provider, accounts: model.accounts.filter { $0.provider == provider }) {
+                        add(for: provider)
+                    }
                 }
             }
-            .padding(.top, 24)
-            Button {
-                countBeforeAdding = model.accounts.count
-                adding = true
-            } label: {
+            .padding(.top, 22)
+            Button { add(for: nil) } label: {
                 Label(hasAdded ? "Add Another" : "Add Account", systemImage: "plus")
             }
             .buttonStyle(PillButtonStyle(prominent: !hasAdded, large: true))
             .disabled(!model.hasApp)
-            .padding(.top, 20)
+            .padding(.top, 18)
+            ForEach(Provider.all.filter { !$0.isAvailable }) { provider in
+                note((provider.unavailableReason ?? "").replacingOccurrences(of: ".", with: "") + ", so it can't be added.")
+            }
         }
+    }
+
+    private func add(for provider: Provider?) {
+        countBeforeAdding = model.accounts.count
+        addingFor = provider
+        adding = true
     }
 
     // MARK: Footer
@@ -310,18 +319,12 @@ struct OnboardingView: View {
     }
 }
 
-/// One app on the last setup step: ready with its accounts, not installed, or
-/// unable to keep accounts apart, with the reason.
+/// One app on the last setup step, with its accounts' own icons overlapping and
+/// how many there are, or a small Add when it has none yet.
 private struct ProviderRow: View {
     let provider: Provider
-    let count: Int
-    let installed: Bool
-
-    private var detail: String {
-        if let reason = provider.unavailableReason { return reason }
-        if !installed { return "Not installed" }
-        return count == 1 ? "1 account" : "\(count) accounts"
-    }
+    let accounts: [Account]
+    let add: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
@@ -329,33 +332,37 @@ private struct ProviderRow: View {
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 30, height: 30)
-                .saturation(provider.isAvailable ? 1 : 0)
-                .opacity(provider.isAvailable && installed ? 1 : 0.7)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(provider.name)
-                    .font(.system(size: 13.5, weight: .semibold))
-                    .foregroundStyle(.white.opacity(provider.isAvailable ? 1 : 0.7))
-                Text(detail)
-                    .font(.system(size: 11.5))
-                    .foregroundStyle(.white.opacity(0.6))
-                    .lineLimit(1)
-            }
+            Text(provider.name)
+                .font(.system(size: 13.5, weight: .semibold))
+                .foregroundStyle(.white)
             Spacer(minLength: 8)
-            if provider.isAvailable, !installed, let download = provider.download {
-                Link("Get \(provider.name)", destination: download)
+            if accounts.isEmpty {
+                Button("Add", action: add)
                     .buttonStyle(PillButtonStyle())
-            } else if provider.isAvailable {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 17))
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, Theme.teal)
             } else {
-                Text("Not available")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.55))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3)
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 1))
+                HStack(spacing: -8) {
+                    ForEach(Array(accounts.prefix(4).enumerated()), id: \.offset) { i, account in
+                        Image(nsImage: account.icon)
+                            .resizable()
+                            .interpolation(.high)
+                            .frame(width: 26, height: 26)
+                            .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+                            .zIndex(Double(-i))
+                    }
+                    if accounts.count > 4 {
+                        Text("+\(accounts.count - 4)")
+                            .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .frame(width: 26, height: 26)
+                            .background(Circle().fill(.white.opacity(0.18)))
+                            .padding(.leading, 12)
+                    }
+                }
+                Text(accounts.count == 1 ? "1 account" : "\(accounts.count) accounts")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .monospacedDigit()
+                    .padding(.leading, 4)
             }
         }
         .padding(.horizontal, 12)

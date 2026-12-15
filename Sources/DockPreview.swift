@@ -4,14 +4,21 @@ import SwiftUI
 /// showing what the option does: icons hopping into the Dock, or a stack by
 /// Downloads (one per app) that fans out like the real one.
 struct DockOptionCards: View {
-    let accounts: [Account]
+    /// Real accounts, or nil in setup, which shows each app with made-up badges.
+    let accounts: [Account]?
     @Binding var inDock: Bool
     @Binding var folder: Bool
     var compact = false
 
     /// One stack per provider that has accounts, in the Dock's order.
     private var stacks: [StackPreview.Group] {
-        Provider.all.compactMap { provider in
+        guard let accounts else {
+            return Provider.all.map { provider in
+                let sample = SampleIcons.stack(provider)
+                return .init(id: provider.id, icons: sample.icons, names: sample.names)
+            }
+        }
+        return Provider.all.compactMap { provider in
             let mine = accounts.filter { $0.provider == provider }
             return mine.isEmpty ? nil : .init(id: provider.id, icons: mine.map(\.icon),
                                               names: mine.map { "\(provider.name) \($0.name)" })
@@ -21,7 +28,7 @@ struct DockOptionCards: View {
     var body: some View {
         HStack(spacing: 10) {
             card(title: "In the Dock", detail: "An icon per account", on: $inDock) {
-                PinnedPreview(icons: accounts.map(\.icon), on: inDock)
+                PinnedPreview(icons: accounts?.map(\.icon) ?? SampleIcons.pinned, on: inDock)
             }
             card(title: "Folder by Downloads", detail: stacks.count > 1 ? "A stack for each app" : "All of them in a stack", on: $folder) {
                 StackPreview(groups: stacks.isEmpty ? [.init(id: "none", icons: [], names: [])] : stacks, on: folder,

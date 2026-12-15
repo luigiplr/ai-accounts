@@ -79,18 +79,40 @@ struct PillButtonStyle: ButtonStyle {
     }
 }
 
-/// The accounts' icons fanned out and floating, over a soft glow.
+/// Icons fanned out and floating, over a soft glow: the accounts up front, the
+/// last one in the middle, and other apps' plain icons receded behind them.
+/// At most five cards, so it stays tidy.
 struct HeroStack: View {
+    /// The cards up front, the last one in the middle.
     let icons: [NSImage]
+    /// Plain app icons behind, smaller and dimmer: apps, not accounts.
+    var behind: [NSImage] = []
     var size: CGFloat = 150
     var trailingPlus = false
+    /// The front cards another way (wearing badges), faded in when `showAlternate`.
+    var alternate: [NSImage] = []
+    var showAlternate = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var float = false
 
+    private struct Card {
+        let image: NSImage
+        let alternate: NSImage?
+        let receded: Bool
+    }
+
+    /// Slot 0 is the middle; then left, right, further left, further right.
+    private var cards: [Card] {
+        let front = Array(icons.suffix(3))
+        var out: [Card] = front.enumerated().reversed().map { i, image in
+            Card(image: image, alternate: alternate.indices.contains(i + icons.count - front.count) ? alternate[i + icons.count - front.count] : nil, receded: false)
+        }
+        for image in behind.prefix(max(0, 5 - out.count)) { out.append(Card(image: image, alternate: nil, receded: true)) }
+        return out
+    }
+
     var body: some View {
-        let shown = Array(icons.prefix(3))
-        let angles: [CGFloat] = shown.count == 1 ? [0] : shown.count == 2 ? [-9, 9] : [-14, 14, 0]
-        let offsets: [CGFloat] = shown.count == 1 ? [0] : shown.count == 2 ? [-0.22, 0.22] : [-0.34, 0.34, 0]
+        let cards = cards
         ZStack {
             Ellipse()
                 .fill(RadialGradient(colors: [Theme.clay.opacity(0.55), .clear], center: .center, startRadius: 0, endRadius: size))
@@ -101,14 +123,27 @@ struct HeroStack: View {
                 .fill(.white.opacity(0.06))
                 .frame(width: size * 1.9, height: size * 1.9)
                 .blur(radius: 2)
-            ForEach(Array(shown.enumerated()), id: \.offset) { i, icon in
-                Image(nsImage: icon)
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: size * (i == shown.count - 1 ? 1 : 0.82), height: size * (i == shown.count - 1 ? 1 : 0.82))
-                    .shadow(color: .black.opacity(0.35), radius: 18, y: 12)
-                    .rotationEffect(.degrees(angles[i]), anchor: .bottom)
-                    .offset(x: size * offsets[i], y: (i == shown.count - 1 ? 0 : size * 0.06) + (float ? -5 : 5) * (i == shown.count - 1 ? 1 : 0.6))
+            // Furthest first, so the middle card is drawn on top.
+            ForEach(Array(cards.enumerated()).reversed(), id: \.offset) { slot, card in
+                let ring = CGFloat((slot + 1) / 2)
+                let side: CGFloat = slot == 0 ? 0 : (slot % 2 == 1 ? -1 : 1)
+                let scale: CGFloat = slot == 0 ? 1 : ring == 1 ? 0.82 : 0.68
+                ZStack {
+                    Image(nsImage: card.image).resizable().interpolation(.high)
+                    if let alt = card.alternate {
+                        Image(nsImage: alt).resizable().interpolation(.high)
+                            .opacity(showAlternate ? 1 : 0)
+                            .scaleEffect(showAlternate ? 1 : 0.97)
+                            .animation(.spring(response: 0.45, dampingFraction: 0.6).delay(Double(cards.count - slot) * 0.12), value: showAlternate)
+                    }
+                }
+                .frame(width: size * scale, height: size * scale)
+                .saturation(card.receded ? 0.85 : 1)
+                .brightness(card.receded ? -0.06 : 0)
+                .shadow(color: .black.opacity(0.35), radius: 18, y: 12)
+                .rotationEffect(.degrees(Double(side * (14 + 8 * (ring - 1)))), anchor: .bottom)
+                .offset(x: side * size * (0.34 + 0.2 * (ring - 1)),
+                        y: size * 0.06 * ring + (float ? -5 : 5) * (slot == 0 ? 1 : 0.6))
             }
             if trailingPlus {
                 Image(systemName: "plus")

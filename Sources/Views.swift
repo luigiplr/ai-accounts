@@ -82,10 +82,12 @@ struct MainView: View {
     private var hero: some View {
         VStack(spacing: 22) {
             Spacer()
-            if model.hasApp {
-                HeroStack(icons: model.accounts.map(\.icon))
+            if model.accounts.isEmpty {
+                HeroStack(icons: SampleIcons.plain.reversed())
             } else {
-                Orb(symbol: "arrow.down.app")
+                // Other apps on this Mac sit behind the accounts, plain.
+                HeroStack(icons: model.accounts.map(\.icon),
+                          behind: Provider.all.filter { $0.isInstalled && !model.providersInUse.contains($0) }.map(\.icon))
             }
             HStack(spacing: 7) {
                 StatusDot(on: openCount > 0)

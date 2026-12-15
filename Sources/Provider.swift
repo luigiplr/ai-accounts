@@ -62,22 +62,9 @@ struct Provider: Identifiable, Hashable {
     }
 
     /// The installed app's own icon. None of the app's artwork ships with this one,
-    /// so without the app it's a plain tile with the first letter.
+    /// so without the app it's the plain neutral tile.
     var icon: NSImage {
-        if let app { return NSWorkspace.shared.icon(forFile: app.path) }
-        return NSImage(size: NSSize(width: 512, height: 512), flipped: false) { [name] _ in
-            let body = NSRect(x: 50, y: 50, width: 412, height: 412)
-            NSColor(white: 0.32, alpha: 1).setFill()
-            NSBezierPath(roundedRect: body, xRadius: 94, yRadius: 94).fill()
-            let letter = String(name.prefix(1)) as NSString
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: 220, weight: .semibold),
-                .foregroundColor: NSColor(white: 1, alpha: 0.85),
-            ]
-            let size = letter.size(withAttributes: attrs)
-            letter.draw(at: NSPoint(x: body.midX - size.width / 2, y: body.midY - size.height / 2), withAttributes: attrs)
-            return true
-        }
+        app.map { NSWorkspace.shared.icon(forFile: $0.path) } ?? BadgeIcon.neutralTile
     }
 
     /// Bundle IDs of its launchers start with this.

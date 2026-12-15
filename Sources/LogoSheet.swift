@@ -11,6 +11,8 @@ struct LogoSheet: View {
     @EnvironmentObject var model: Model
     @Environment(\.dismiss) private var dismiss
     let account: Account?
+    /// The app to add for, when the sheet was opened from that app's row.
+    var provider: Provider? = nil
 
     @State private var providers: [Provider] = []
     @State private var name = ""
@@ -69,7 +71,7 @@ struct LogoSheet: View {
             if let image = NSImage(pasteboard: .general) { useCustom(image) }
         }
         .onAppear {
-            providers = model.ready.isEmpty ? [] : [model.ready[0]]
+            providers = provider.map { [$0] } ?? (model.ready.isEmpty ? [] : [model.ready[0]])
             // scripts/screenshots.sh fills the sheet in without touching the network.
             if let demo = UserDefaults.standard.string(forKey: "ScreenshotName") {
                 name = demo
@@ -334,9 +336,9 @@ struct LogoSheet: View {
     private func render() {
         let source = logo ?? account.flatMap { NSImage(contentsOf: $0.launcher.appending(path: "Contents/Resources/Logo.png")) }
         if source == nil, let account { previews = [account.icon]; return }
-        let targets = shownProviders.isEmpty ? [Provider.all[0]] : shownProviders
-        previews = targets.prefix(2).compactMap { provider in
-            BadgeIcon.render(logo: source, provider: provider).map { NSImage(cgImage: $0, size: NSSize(width: 112, height: 112)) }
+        let bases = shownProviders.isEmpty ? [BadgeIcon.neutralTile] : shownProviders.prefix(2).map(\.icon)
+        previews = bases.compactMap { base in
+            BadgeIcon.render(logo: source, base: base).map { NSImage(cgImage: $0, size: NSSize(width: 112, height: 112)) }
         }
     }
 

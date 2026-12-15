@@ -8,6 +8,26 @@ enum BadgeIcon {
     static let canvas: CGFloat = 1024
 
     static func render(logo: NSImage?, provider: Provider = .claude) -> CGImage? {
+        render(logo: logo, base: provider.icon)
+    }
+
+    /// A clean app-shaped tile, for an app that isn't installed: no logo, no letter.
+    static let neutralTile: NSImage = NSImage(size: NSSize(width: 1024, height: 1024), flipped: false) { _ in
+        let shape = NSBezierPath(roundedRect: body, xRadius: body.width * 0.225, yRadius: body.width * 0.225)
+        NSGradient(starting: NSColor(white: 0.97, alpha: 1), ending: NSColor(white: 0.80, alpha: 1))?.draw(in: shape, angle: -90)
+        // A soft sheen across the top, like glass, so it reads as an app and not a hole.
+        NSGraphicsContext.saveGraphicsState()
+        shape.addClip()
+        NSColor(white: 1, alpha: 0.45).setFill()
+        NSBezierPath(ovalIn: NSRect(x: body.minX - 120, y: body.midY + 40, width: body.width + 240, height: body.height)).fill()
+        NSGraphicsContext.restoreGraphicsState()
+        NSColor(white: 0, alpha: 0.08).setStroke()
+        shape.lineWidth = 6
+        shape.stroke()
+        return true
+    }
+
+    static func render(logo: NSImage?, base: NSImage) -> CGImage? {
         let size = Int(canvas)
         guard let ctx = CGContext(
             data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
@@ -17,7 +37,7 @@ enum BadgeIcon {
         let gc = NSGraphicsContext(cgContext: ctx, flipped: false)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = gc
-        provider.icon.draw(in: NSRect(x: 0, y: 0, width: canvas, height: canvas))
+        base.draw(in: NSRect(x: 0, y: 0, width: canvas, height: canvas))
         if let logo { drawBadge(logo) }
         NSGraphicsContext.restoreGraphicsState()
         return ctx.makeImage()
@@ -105,5 +125,37 @@ enum BadgeIcon {
         ctx.interpolationQuality = .high
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: size, height: size))
         return ctx.makeImage()
+    }
+}
+
+/// The apps' own icons wearing made-up badges, for places that stand for "your
+/// accounts" in general rather than real ones: setup's heroes and Dock previews,
+/// and an empty main window. An installed provider shows its real icon; one that
+/// isn't installed shows the neutral tile, never a stand-in logo.
+enum SampleIcons {
+    /// One per provider: wearing a work badge, plain, and wearing a home badge.
+    static let work = make(symbol: 1)
+    static let plain = Provider.all.map(base)
+    static let home = make(symbol: 0)
+
+    /// A stack's worth for one provider, with names, for the Dock previews.
+    static func stack(_ provider: Provider) -> (icons: [NSImage], names: [String]) {
+        let i = Provider.all.firstIndex(of: provider) ?? 0
+        return ([work[i], home[i]], ["\(provider.name) Work", "\(provider.name) Personal"])
+    }
+
+    /// Pinned in the Dock: each provider's Work, then each one's Personal.
+    static var pinned: [NSImage] { work + home }
+
+    private static func base(_ provider: Provider) -> NSImage {
+        provider.isInstalled ? provider.icon : BadgeIcon.neutralTile
+    }
+
+    private static func make(symbol: Int) -> [NSImage] {
+        let logo = Placeholder.symbol(symbol).image(name: "")
+        return Provider.all.map { provider in
+            BadgeIcon.render(logo: logo, base: base(provider)).map { NSImage(cgImage: $0, size: NSSize(width: 256, height: 256)) }
+                ?? base(provider)
+        }
     }
 }
