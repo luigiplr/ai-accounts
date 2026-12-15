@@ -1,9 +1,15 @@
 {
-  // The landing page: static files, plus worker.js for /download.
+  // The landing page at https://aiaccounts.app: static files, plus worker.js for
+  // /download and for sending other hosts to the apex.
   // Deploy: sh scripts/deploy-site.sh
   "name": "ai-accounts",
   "main": "worker.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/download", "/download/"] }
+  "routes": [
+    { "pattern": "aiaccounts.app", "custom_domain": true },
+    { "pattern": "www.aiaccounts.app", "custom_domain": true }
+  ],
+  // Every request runs the Worker first, so other hosts are redirected; the apex is served from assets.
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true }
 }

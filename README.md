@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/luigiplr/ai-accounts/releases/latest"><strong>Download for Mac</strong></a>
-  &nbsp;·&nbsp; <a href="https://ai-accounts.client-factory-poc.workers.dev">Website</a>
+  &nbsp;·&nbsp; <a href="https://aiaccounts.app">Website</a>
   &nbsp;·&nbsp; macOS 14 or later &nbsp;·&nbsp; Free and open source
 </p>
 
