@@ -39,10 +39,11 @@ enum LogoFetcher {
         // Drop near-duplicates (the same picture at several sizes) and anything tiny
         // when something bigger exists.
         var picked: [NSImage] = []
-        var fingerprints = Set<String>()
+        var prints: [[UInt8]] = []
         for image in images.sorted(by: { pixelSize($0) > pixelSize($1) }) {
             let fp = fingerprint(image)
-            guard fingerprints.insert(fp).inserted else { continue }
+            guard !prints.contains(where: { looksSame($0, fp) }) else { continue }
+            prints.append(fp)
             if pixelSize(image) < 48, !picked.isEmpty { continue }
             picked.append(image)
             if picked.count == limit { break }
@@ -59,18 +60,25 @@ enum LogoFetcher {
         return name.contains(".") ? name.lowercased().replacingOccurrences(of: " ", with: "") : s + ".com"
     }
 
-    /// An 8×8 grayscale thumbnail, to tell the same logo at two sizes apart from two logos.
-    private static func fingerprint(_ image: NSImage) -> String {
+    /// A 12×12 grayscale thumbnail on white, to tell one logo at two sizes from two logos.
+    private static func fingerprint(_ image: NSImage) -> [UInt8] {
+        let n = 12
         guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
-              let ctx = CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 8,
+              let ctx = CGContext(data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n,
                                   space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
-        else { return UUID().uuidString }
+        else { return [] }
+        ctx.interpolationQuality = .medium
         ctx.setFillColor(gray: 1, alpha: 1)
-        ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
-        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 8, height: 8))
-        guard let data = ctx.data else { return UUID().uuidString }
-        let px = data.bindMemory(to: UInt8.self, capacity: 64)
-        return (0..<64).map { String(px[$0] / 32) }.joined()
+        ctx.fill(CGRect(x: 0, y: 0, width: n, height: n))
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: n, height: n))
+        guard let data = ctx.data else { return [] }
+        return Array(UnsafeBufferPointer(start: data.bindMemory(to: UInt8.self, capacity: n * n), count: n * n))
+    }
+
+    private static func looksSame(_ a: [UInt8], _ b: [UInt8]) -> Bool {
+        guard a.count == b.count, !a.isEmpty else { return false }
+        let diff = zip(a, b).reduce(0) { $0 + abs(Int($1.0) - Int($1.1)) }
+        return diff / a.count < 18 // mean difference out of 255
     }
 
     private static func siteURL(_ input: String) throws -> URL {
