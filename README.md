@@ -61,7 +61,7 @@ The launchers live in `~/Applications/AI Accounts`, in a folder for each app (`C
 
 ## Install
 
-Download `ai-accounts-mac.zip` from the [latest release](https://github.com/luigiplr/ai-accounts/releases/latest), unzip it, and move **AI Accounts** to Applications. Releases are signed with a Developer ID and notarized by Apple. You also need [Claude Desktop](https://claude.ai/download).
+Download `ai-accounts-mac.dmg` from the [latest release](https://github.com/luigiplr/ai-accounts/releases/latest), open it, and drag **AI Accounts** to Applications. The same app comes as `ai-accounts-mac.zip` too. Releases are signed with a Developer ID and notarized by Apple. You also need [Claude Desktop](https://claude.ai/download).
 
 **Personal** uses Claude's usual data folder, so if you're signed in already, you stay signed in.
 
@@ -105,9 +105,11 @@ To remove everything, delete the app, `~/Applications/AI Accounts`, and the `Cla
 | `sh scripts/build.sh` | builds the universal app into `build/` |
 | `sh scripts/screenshots.sh` | retakes the screenshots and the site's hero from made-up accounts in a throwaway home folder |
 | `swift scripts/make-icon.swift` | redraws `assets/AppIcon.icns` |
+| `sh scripts/make-dmg.sh "build/AI Accounts.app" build/ai-accounts-mac.dmg` | packs the app into the drag-to-install disk image (needs Python 3.11 or later) |
+| `swift scripts/make-dmg-background.swift` | redraws the disk image's background, `assets/dmg-background.tiff` |
 | `sh scripts/deploy-site.sh` | deploys the landing page in `site/` to Cloudflare Workers |
 
-To release, bump `VERSION`, commit, and push a matching `v<version>` tag. The release workflow builds the app, signs and notarizes it, and publishes the zip with its checksum. It needs the repository secrets listed at the top of `.github/workflows/release.yml`.
+To release, bump `VERSION`, commit, and push a matching `v<version>` tag. The release workflow builds the app, signs and notarizes it, and publishes the zip with its checksum, then the disk image made from that signed app, itself signed and notarized. It needs the repository secrets listed at the top of `.github/workflows/release.yml`.
 
 ## License
 

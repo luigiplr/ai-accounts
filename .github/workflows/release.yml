@@ -7,7 +7,9 @@ name: Release
 #   draft release as ai-accounts-mac-unsigned.app.tar.gz. The cluster's
 #   ai-accounts-release job signs it with the Developer ID, notarizes and
 #   staples it, publishes ai-accounts-mac.zip with SHA256SUMS.txt, removes the
-#   unsigned asset and takes the release out of draft.
+#   unsigned asset and takes the release out of draft. Then the cluster's Mac packs that
+#   notarized app into a disk image (scripts/make-dmg.sh), and the signing job signs,
+#   notarizes and staples it as ai-accounts-mac.dmg and adds it to SHA256SUMS.txt.
 # - Here, when these repository secrets are set: MACOS_CERTIFICATE_P12 (base64 .p12),
 #   MACOS_CERTIFICATE_PASSWORD, APPSTORE_CONNECT_KEY_P8 (base64 .p8), APPSTORE_CONNECT_KEY_ID,
 #   APPSTORE_CONNECT_ISSUER_ID.
