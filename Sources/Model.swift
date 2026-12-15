@@ -296,8 +296,8 @@ final class Model: ObservableObject {
     /// Accounts were added or removed: launchers take their app's links back only
     /// while that app has more than one account, and the handlers follow.
     private func syncLinks() {
-        for account in accounts where Launcher.isStale(name: account.name, provider: account.provider) {
-            try? Launcher.write(name: account.name, provider: account.provider, logo: nil)
+        for account in accounts where Launcher.isStale(name: account.key, provider: account.provider) {
+            try? Launcher.write(name: account.key, provider: account.provider, logo: nil)
         }
         Router.claim()
     }
@@ -360,7 +360,7 @@ final class Model: ObservableObject {
         Dock.removeFolders(Provider.all.map(Paths.folder) + [Paths.launchers, Paths.oldLaunchers])
         if deleteData {
             for account in accounts where !account.isPersonal {
-                if let data = account.provider.data(for: account.name), fm.fileExists(atPath: data.path) {
+                if let data = account.provider.data(for: account.key), fm.fileExists(atPath: data.path) {
                     try? fm.trashItem(at: data, resultingItemURL: nil)
                 }
             }
