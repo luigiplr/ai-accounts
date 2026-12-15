@@ -36,6 +36,26 @@ enum Dock {
         return !urls.isEmpty && urls.allSatisfy { present.contains($0.path) }
     }
 
+    /// Removes tiles of ours that point nowhere: the old "Claude Accounts" stack after
+    /// its folder moved, launchers that were renamed or removed, and anything a test
+    /// run left pointing into a temporary folder. Tiles of other apps are left alone.
+    static func pruneMissing() {
+        let fm = FileManager.default
+        func ours(_ p: String) -> Bool {
+            p.contains("/Applications/Claude Accounts") || p.contains("/Applications/AI Accounts")
+        }
+        var changed = false
+        for key in [apps, others] {
+            let all = tiles(key)
+            let kept = all.filter { tile in
+                guard let p = path(of: tile), ours(p) else { return true }
+                return fm.fileExists(atPath: p) && !p.hasPrefix("/private/var/folders/") && !p.hasPrefix("/var/folders/")
+            }
+            if kept.count != all.count { set(key, kept); changed = true }
+        }
+        if changed { restart() }
+    }
+
     static func hasFolder(_ url: URL) -> Bool {
         tiles(others).contains { path(of: $0) == url.path }
     }

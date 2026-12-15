@@ -48,6 +48,7 @@ final class Model: ObservableObject {
         guard hasApp else { return }
         moveOldLaunchers()
         moveIntoProviderFolders()
+        Dock.pruneMissing()
         let fm = FileManager.default
         do {
             for provider in ready where !fm.fileExists(atPath: Paths.launcher(named: Launcher.personalName, provider: provider).path) {
