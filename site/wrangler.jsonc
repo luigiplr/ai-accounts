@@ -1,8 +1,9 @@
 {
-  // The landing page: static files only, on workers.dev.
+  // The landing page: static files, plus worker.js for /download.
   // Deploy: sh scripts/deploy-site.sh
   "name": "ai-accounts",
+  "main": "worker.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
-  "assets": { "directory": "./public" }
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/download", "/download/"] }
 }
