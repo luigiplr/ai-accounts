@@ -48,6 +48,16 @@ final class Model: ObservableObject {
                 try Launcher.write(name: account.name, logo: nil)
             }
             scan()
+            // Claude updating a copy drops its badge; put it back. (The launcher does
+            // too, but it may lack App Management where this app has it.)
+            for account in accounts where !account.isPersonal {
+                let clone = Paths.clone(named: account.name)
+                let fm = FileManager.default
+                if fm.fileExists(atPath: clone.path), !fm.fileExists(atPath: clone.appending(path: "Icon\r").path) {
+                    let icns = account.launcher.appending(path: "Contents/Resources/AppIcon.icns")
+                    NSWorkspace.shared.setIcon(NSImage(contentsOf: icns), forFile: clone.path)
+                }
+            }
         } catch {
             self.error = error.localizedDescription
         }

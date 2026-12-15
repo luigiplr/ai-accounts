@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build "Accounts for Claude Desktop.app" (universal, ad-hoc signed) into build/.
 # Needs only Apple's Command Line Tools: xcode-select --install
-# Signing with the Developer ID and notarizing happen on release (see README, Releasing).
+# The release workflow signs it with a Developer ID and notarizes it (README, Releasing).
 set -eu
 cd "$(dirname "$0")/.."
 version=$(cat VERSION)
@@ -21,7 +21,7 @@ cat > "$app/Contents/Info.plist" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleIdentifier</key><string>com.ailio.accounts-for-claude-desktop</string>
+  <key>CFBundleIdentifier</key><string>io.github.luigiplr.accounts-for-claude-desktop</string>
   <key>CFBundleName</key><string>$name</string>
   <key>CFBundleDisplayName</key><string>$name</string>
   <key>CFBundleExecutable</key><string>AccountsForClaude</string>
@@ -31,7 +31,7 @@ cat > "$app/Contents/Info.plist" <<EOF
   <key>CFBundleVersion</key><string>$version</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
-  <key>NSHumanReadableCopyright</key><string>© Ailio Technologies Inc. MIT License. Not made by or affiliated with Anthropic.</string>
+  <key>NSHumanReadableCopyright</key><string>© 2026 Luigi Poole. MIT License. Not made by or affiliated with Anthropic.</string>
 </dict>
 </plist>
 EOF

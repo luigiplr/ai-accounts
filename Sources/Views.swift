@@ -3,10 +3,19 @@ import UniformTypeIdentifiers
 
 struct ContentView: View {
     @EnvironmentObject var model: Model
+    @AppStorage("onboarded") private var onboarded = false
     @State private var adding = false
     @State private var editing: Account?
 
     var body: some View {
+        if onboarded {
+            main
+        } else {
+            OnboardingView { withAnimation { onboarded = true } }
+        }
+    }
+
+    private var main: some View {
         Group {
             if model.claudeInstalled {
                 list

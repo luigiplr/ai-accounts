@@ -4,16 +4,21 @@ import SwiftUI
 struct AccountsForClaudeApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @StateObject private var model = Model()
+    @AppStorage("onboarded") private var onboarded = false
 
     var body: some Scene {
         Window("Accounts for Claude Desktop", id: "main") {
             ContentView().environmentObject(model)
         }
-        .windowResizability(.contentMinSize)
+        .windowResizability(.contentSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appSettings) {
+                Button("Setup Assistant…") { onboarded = false }
+                    .disabled(!onboarded)
+            }
             CommandGroup(replacing: .help) {
-                Link("Accounts for Claude Desktop Help", destination: URL(string: "https://github.com/ailio-technologies-inc/accounts-for-claude-desktop#readme")!)
+                Link("Accounts for Claude Desktop Help", destination: URL(string: "https://github.com/luigiplr/accounts-for-claude-desktop#readme")!)
             }
         }
     }

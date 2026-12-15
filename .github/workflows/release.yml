@@ -1,9 +1,16 @@
 name: Release
 
-# Builds the unsigned app for a v* tag. Signing happens on the Ailio cluster, not here: infra's
-# docs/agents/accounts-for-claude-desktop-release.md (host/accounts-for-claude-desktop-notarize). The cluster's webhook sees the same tag push, waits for the
-# asset below, signs and notarizes the app with the Developer ID, publishes accounts-for-claude-desktop-mac.zip and SHA256SUMS.txt, removes
-# the unsigned asset, and moves the Homebrew cask. This workflow holds no secret.
+# Builds the universal app for a v* tag, signs it with a Developer ID, notarizes and staples it,
+# and publishes accounts-for-claude-desktop-mac.zip with SHA256SUMS.txt on the GitHub release.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   MACOS_CERTIFICATE_P12          base64 of the "Developer ID Application" certificate and key, exported as .p12
+#   MACOS_CERTIFICATE_PASSWORD     that .p12's password
+#   APPSTORE_CONNECT_KEY_P8        base64 of an App Store Connect API key (.p8), for the notary service
+#   APPSTORE_CONNECT_KEY_ID        its key ID
+#   APPSTORE_CONNECT_ISSUER_ID     its issuer ID
+# Without them (a fork, or before they're set) the workflow still builds, and keeps the ad-hoc signed app as an
+# artifact instead of releasing it.
 
 on:
   push:
@@ -15,29 +22,81 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
+    env:
+      APP: "build/Accounts for Claude Desktop.app"
+      ZIP: accounts-for-claude-desktop-mac.zip
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v5
+
       - name: The tag matches VERSION
         if: startsWith(github.ref, 'refs/tags/')
         run: |
           v=$(cat VERSION)
           [ "${GITHUB_REF_NAME}" = "v$v" ] || { echo "tag ${GITHUB_REF_NAME} but VERSION is $v" >&2; exit 1; }
+
       - name: Build
         run: sh scripts/build.sh
+
+      - name: Check for signing secrets
+        id: secrets
+        env:
+          P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+        run: echo "sign=$([ -n "$P12" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Sign with the Developer ID
+        if: steps.secrets.outputs.sign == 'true'
+        env:
+          P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          kc="$RUNNER_TEMP/signing.keychain-db"; kcpw=$(uuidgen)
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$kcpw" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kcpw" "$kc"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          id=$(security find-identity -v -p codesigning "$kc" | sed -n 's/.*"\(Developer ID Application:.*\)"/\1/p' | head -1)
+          [ -n "$id" ] || { echo "no Developer ID Application identity in the .p12" >&2; exit 1; }
+          codesign --force --options runtime --timestamp --sign "$id" "$APP"
+          codesign --verify --strict --verbose=2 "$APP"
+
+      - name: Notarize and staple
+        if: steps.secrets.outputs.sign == 'true'
+        env:
+          KEY_P8: ${{ secrets.APPSTORE_CONNECT_KEY_P8 }}
+          KEY_ID: ${{ secrets.APPSTORE_CONNECT_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_CONNECT_ISSUER_ID }}
+        run: |
+          echo "$KEY_P8" | base64 --decode > "$RUNNER_TEMP/key.p8"
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/notarize.zip" --key "$RUNNER_TEMP/key.p8" --key-id "$KEY_ID" --issuer "$ISSUER" --wait
+          rm "$RUNNER_TEMP/key.p8"
+          xcrun stapler staple "$APP"
+          spctl --assess --type execute --verbose=2 "$APP"
+
       - name: Package
-        run: tar -czf accounts-for-claude-desktop-mac-unsigned.app.tar.gz -C build "Accounts for Claude Desktop.app"
-      - name: Upload to the release
-        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          ditto -c -k --keepParent "$APP" "$ZIP"
+          shasum -a 256 "$ZIP" > SHA256SUMS.txt
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/') && steps.secrets.outputs.sign == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --title "Accounts for Claude Desktop ${GITHUB_REF_NAME#v}" --notes "See the README for what's new. The notarized app (accounts-for-claude-desktop-mac.zip) appears here once the cluster has signed it."
-          gh release upload "$GITHUB_REF_NAME" accounts-for-claude-desktop-mac-unsigned.app.tar.gz --clobber
-      - name: Keep the build (not a tag)
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+            || gh release create "$GITHUB_REF_NAME" --title "Accounts for Claude Desktop ${GITHUB_REF_NAME#v}" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" "$ZIP" SHA256SUMS.txt --clobber
+
+      - name: Keep the build
+        if: ${{ !startsWith(github.ref, 'refs/tags/') || steps.secrets.outputs.sign != 'true' }}
         uses: actions/upload-artifact@v4
         with:
-          name: accounts-for-claude-desktop-mac-unsigned
-          path: accounts-for-claude-desktop-mac-unsigned.app.tar.gz
+          name: accounts-for-claude-desktop-mac
+          path: |
+            ${{ env.ZIP }}
+            SHA256SUMS.txt

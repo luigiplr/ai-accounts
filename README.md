@@ -6,18 +6,14 @@ Each account gets a launcher with the Claude icon and that company's logo as a b
 
 ## Install
 
-You need macOS 14 or later and [Claude Desktop](https://claude.ai/download). Homebrew installs the notarized app:
+You need macOS 14 or later and [Claude Desktop](https://claude.ai/download). Download `accounts-for-claude-desktop-mac.zip` from the [latest release](https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest), unzip it, and move the app to Applications.
 
-```sh
-brew install --cask ailio-technologies-inc/tap/accounts-for-claude-desktop
-```
-
-Or download `accounts-for-claude-desktop-mac.zip` from the [latest release](https://github.com/ailio-technologies-inc/accounts-for-claude-desktop/releases/latest), unzip it, and move the app to Applications.
+The first time it opens, a short setup checks for Claude Desktop, asks for App Management, and sets up the Dock. App Management (System Settings → Privacy & Security) lets the app put each account's logo on its own copy of Claude, so the logo shows on the Dock icon while the account is open. Without it, everything else still works, and running accounts show the plain Claude icon.
 
 To build from source instead, you need Apple's Command Line Tools (`xcode-select --install`):
 
 ```sh
-git clone https://github.com/ailio-technologies-inc/accounts-for-claude-desktop
+git clone https://github.com/luigiplr/accounts-for-claude-desktop
 cd accounts-for-claude-desktop
 sh scripts/build.sh
 open "build/Accounts for Claude Desktop.app"
@@ -51,7 +47,7 @@ Remove an account from its **⋯** menu. You can keep its data, so adding it bac
 
 ## Releasing
 
-Bump `VERSION`, commit, and push a matching `v<version>` tag. The release workflow builds the universal app, ad-hoc signed, and uploads it to the GitHub release. The Ailio cluster signs it with the Developer ID, notarizes and staples it, publishes `accounts-for-claude-desktop-mac.zip`, and moves the Homebrew cask. This repository holds no signing secret.
+Bump `VERSION`, commit, and push a matching `v<version>` tag. The release workflow (`.github/workflows/release.yml`) builds the universal app, signs it with the Developer ID, notarizes and staples it, and publishes `accounts-for-claude-desktop-mac.zip` with its checksum. The certificate and the App Store Connect key are repository secrets, listed at the top of the workflow.
 
 `swift scripts/make-icon.swift` redraws `assets/AppIcon.icns`.
 
