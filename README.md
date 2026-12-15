@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest"><strong>Download for Mac</strong></a>
+  &nbsp;·&nbsp; <a href="https://accounts-for-claude-desktop.client-factory-poc.workers.dev">Website</a>
   &nbsp;·&nbsp; macOS 14 or later &nbsp;·&nbsp; Free and open source
 </p>
 
@@ -100,6 +101,7 @@ To remove everything, delete the app, `~/Applications/Claude Accounts`, and the 
 | `sh scripts/build.sh` | builds the universal app into `build/` |
 | `sh scripts/screenshots.sh` | retakes the screenshots and the GIF from made-up accounts in a throwaway home folder |
 | `swift scripts/make-icon.swift` | redraws `assets/AppIcon.icns` |
+| `sh scripts/deploy-site.sh` | deploys the landing page in `site/` to Cloudflare Workers |
 
 To release, bump `VERSION`, commit, and push a matching `v<version>` tag. The release workflow builds the app, signs and notarizes it, and publishes the zip with its checksum. It needs the repository secrets listed at the top of `.github/workflows/release.yml`.
 

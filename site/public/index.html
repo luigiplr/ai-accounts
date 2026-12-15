@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en" data-type="software">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Accounts for Claude Desktop: several Claude accounts on one Mac</title>
+<meta name="description" content="A free Mac app that runs several Claude Desktop accounts at once, each with its own sign-in and its own icon.">
+<meta name="theme-color" content="#2a1d4d">
+<meta property="og:title" content="Accounts for Claude Desktop">
+<meta property="og:description" content="Run several Claude accounts on one Mac at the same time. Free and open source.">
+<meta property="og:image" content="/icon-512.png">
+<link rel="icon" type="image/png" href="/favicon.png">
+<style>
+  :root {
+    --night: #151024;
+    --plum: #2a1d4d;
+    --indigo: #3a3f8f;
+    --clay: #e07a52;
+    --teal: #4cc0a8;
+    --ink: #f6f3fb;
+    --muted: rgba(246, 243, 251, 0.66);
+    --faint: rgba(246, 243, 251, 0.14);
+    --glass: rgba(255, 255, 255, 0.06);
+    --wrap: min(1120px, 100% - 48px);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--night);
+    color: var(--ink);
+    font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  .wrap { width: var(--wrap); margin-inline: auto; }
+  .skip { position: absolute; left: -999px; top: 8px; background: #fff; color: #000; padding: 8px 12px; border-radius: 8px; z-index: 10; }
+  .skip:focus { left: 12px; }
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; border-radius: 6px; }
+
+  /* Nav */
+  nav { position: absolute; inset: 0 0 auto; z-index: 5; padding-top: env(safe-area-inset-top, 0px); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; letter-spacing: -0.01em; }
+  .brand img { width: 30px; height: 30px; }
+  .nav-link { font-size: 15px; color: var(--muted); text-decoration: none; padding: 10px 4px; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .25s, color .2s; }
+  .nav-link:hover { color: var(--ink); background-size: 100% 1px; }
+
+  /* Hero */
+  .hero {
+    position: relative; overflow: hidden; min-height: 100svh;
+    display: grid; align-items: center; padding: 112px 0 64px;
+    background:
+      radial-gradient(60% 50% at 22% 92%, rgba(224, 122, 82, 0.42), transparent 70%),
+      radial-gradient(50% 45% at 4% 0%, rgba(115, 128, 242, 0.42), transparent 70%),
+      radial-gradient(40% 40% at 100% 18%, rgba(76, 192, 168, 0.16), transparent 70%),
+      linear-gradient(135deg, var(--indigo), var(--plum) 50%, var(--night));
+  }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 56px; align-items: center; }
+  h1 { font-size: clamp(38px, 5.2vw, 64px); line-height: 1.04; letter-spacing: -0.035em; margin: 0; font-weight: 700; }
+  .lede { font-size: clamp(17px, 1.6vw, 20px); color: var(--muted); margin: 20px 0 0; max-width: 30em; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 24px;
+    border-radius: 999px; font-weight: 600; font-size: 16px; text-decoration: none;
+    transition: transform .18s ease, box-shadow .2s ease, background-color .2s;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0) scale(0.98); }
+  .btn-primary { background: linear-gradient(#fff, #e6e3ee); color: var(--plum); box-shadow: 0 8px 28px rgba(255, 255, 255, 0.18); }
+  .btn-primary:hover { box-shadow: 0 10px 36px rgba(255, 255, 255, 0.28); }
+  .btn-quiet { background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.22); color: var(--ink); }
+  .btn-quiet:hover { background: rgba(255, 255, 255, 0.16); }
+  .btn svg { width: 18px; height: 18px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 26px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--muted); }
+  .facts li { display: flex; align-items: center; gap: 8px; }
+  .facts li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+
+  .window {
+    border-radius: 16px; overflow: hidden; background: #241a3d;
+    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  }
+  .window img { width: 100%; height: auto; }
+
+  /* Entrance, once on load */
+  [data-enter] > * { opacity: 0; transform: translateY(14px); animation: enter .8s cubic-bezier(.2, .7, .2, 1) forwards; }
+  [data-enter] > :nth-child(2) { animation-delay: .15s; }
+  .hero-visual { animation: rise 1s .25s cubic-bezier(.2, .7, .2, 1) forwards; opacity: 0; transform: translateY(24px) scale(.98); }
+  @keyframes enter { to { opacity: 1; transform: none; } }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+
+  /* Sections */
+  section.feature { min-height: 100svh; display: grid; align-items: center; padding: 96px 0; }
+  section.feature:nth-of-type(odd) { background: linear-gradient(180deg, var(--night), #1b1430); }
+  section.feature:nth-of-type(even) { background: linear-gradient(180deg, #1b1430, var(--night)); }
+  .split { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 64px; align-items: center; }
+  .split.flip { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); }
+  .split.flip .copy { order: 2; }
+  .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); margin: 0 0 14px; }
+  h2 { font-size: clamp(30px, 3.6vw, 46px); line-height: 1.08; letter-spacing: -0.03em; margin: 0; }
+  .copy p { color: var(--muted); margin: 18px 0 0; max-width: 28em; }
+  .shot { border-radius: 14px; overflow: hidden; transition: transform .35s ease; }
+  .shot img { transition: transform .6s ease; }
+  .shot:hover img { transform: scale(1.025); }
+
+  /* The link picker, drawn in HTML */
+  .picker {
+    width: min(420px, 100%); margin-inline: auto; padding: 22px; border-radius: 18px;
+    background:
+      radial-gradient(60% 60% at 20% 100%, rgba(224, 122, 82, 0.3), transparent 70%),
+      linear-gradient(135deg, #3d3a85, #2a1d4d 60%, #1c1430);
+    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  }
+  .picker h3 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+  .picker .sub { margin: 4px 0 16px; font-size: 13px; color: var(--muted); }
+  .row {
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-top: 7px;
+    border-radius: 12px; background: var(--glass); border: 1px solid rgba(255, 255, 255, 0.12);
+    transition: background-color .2s, transform .2s;
+    animation: pick 3.2s infinite;
+  }
+  .row:nth-of-type(2) { animation-delay: -2.13s; }
+  .row:nth-of-type(3) { animation-delay: -1.06s; }
+  @keyframes pick { 0%, 30% { background: rgba(255, 255, 255, 0.16); } 34%, 100% { background: var(--glass); } }
+  .picker:hover .row { animation-play-state: paused; }
+  .row:hover { background: rgba(255, 255, 255, 0.16); }
+  .row .ic { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #fff; }
+  .row strong { display: block; font-size: 14px; }
+  .row small { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .row small::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 6px var(--teal); }
+  .row .key { margin-left: auto; font-size: 12px; color: rgba(255, 255, 255, 0.4); }
+
+  /* How it works */
+  .how { min-height: 100svh; display: grid; align-items: center; padding: 96px 0; background: linear-gradient(180deg, var(--night), #1b1430); }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 40px; }
+  .step {
+    padding: 26px; border-radius: 16px; background: var(--glass); border: 1px solid rgba(255, 255, 255, 0.12);
+    transition: transform .2s ease, background-color .2s;
+  }
+  .step:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.09); }
+  .step b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #fff; color: var(--plum); font-size: 14px; }
+  .step h3 { margin: 16px 0 6px; font-size: 18px; letter-spacing: -0.01em; }
+  .step p { margin: 0; color: var(--muted); font-size: 15px; }
+  code { font: 0.9em ui-monospace, "SF Mono", Menlo, monospace; background: rgba(255, 255, 255, 0.08); padding: 1px 6px; border-radius: 6px; }
+
+  /* Close */
+  .close {
+    min-height: 100svh; display: grid; align-items: center; text-align: center; padding: 96px 0;
+    background:
+      radial-gradient(50% 50% at 50% 100%, rgba(224, 122, 82, 0.35), transparent 70%),
+      linear-gradient(180deg, #1b1430, var(--plum));
+  }
+  .close img.icon { width: 128px; height: 128px; margin: 0 auto 28px; filter: drop-shadow(0 20px 40px rgba(0, 0, 0, .45)); transition: transform .3s ease; }
+  .close img.icon:hover { transform: translateY(-4px) rotate(-2deg); }
+  .close h2 { font-size: clamp(34px, 4.6vw, 58px); }
+  .close p { color: var(--muted); margin: 16px auto 0; max-width: 32em; }
+  .close .actions { justify-content: center; }
+
+  footer { padding: 28px 0 calc(28px + env(safe-area-inset-bottom, 0px)); font-size: 13px; color: rgba(246, 243, 251, 0.45); background: var(--plum); border-top: 1px solid var(--faint); }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; }
+  footer a { color: rgba(246, 243, 251, 0.7); }
+
+  @media (max-width: 900px) {
+    .hero .wrap, .split, .split.flip { grid-template-columns: 1fr; gap: 40px; }
+    .split.flip .copy { order: 0; }
+    .steps { grid-template-columns: 1fr; }
+    .hero { padding-top: 104px; }
+    section.feature, .how, .close { min-height: auto; padding: 88px 0; }
+  }
+  @media (max-width: 480px) {
+    .actions .btn { width: 100%; justify-content: center; }
+    .nav-link { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    [data-enter] > *, .hero-visual { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/icon.png" alt="" width="30" height="30">Accounts for Claude Desktop</a>
+    <a class="nav-link" href="https://github.com/luigiplr/accounts-for-claude-desktop">Source on GitHub</a>
+  </div>
+</nav>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap">
+      <div data-enter>
+        <h1>Several Claude accounts on one Mac, all open at once.</h1>
+        <div>
+          <p class="lede">Personal, work and every client get their own Claude Desktop, signed in on its own, with the company's logo on its icon. No more signing out to switch.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+              Download for Mac
+            </a>
+            <a class="btn btn-quiet" href="https://github.com/luigiplr/accounts-for-claude-desktop">Read the source</a>
+          </div>
+          <ul class="facts">
+            <li>Free and open source</li>
+            <li>macOS 14 or later</li>
+            <li>Signed and notarized</li>
+          </ul>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="window">
+          <img src="/demo.gif" width="640" height="425" alt="The app's main window: a list of three Claude accounts, each with a company badge, and the Dock options switching on, with account icons hopping into a small Dock and a stack fanning out.">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature" aria-labelledby="logos">
+    <div class="wrap split">
+      <div class="copy">
+        <p class="eyebrow">Adding an account</p>
+        <h2 id="logos">Type a company's name, get its logo.</h2>
+        <p>The app looks for the logo on the company's website while you type. Pick one, use initials, or drop in any image. Each account's Claude icon wears it as a badge, in the Dock and in Spotlight.</p>
+      </div>
+      <div class="shot">
+        <img src="/add-account.png" width="1100" height="750" loading="lazy" alt="The New account sheet, with a name field, a website field, logo choices and a preview of the badged Claude icon.">
+      </div>
+    </div>
+  </section>
+
+  <section class="feature" aria-labelledby="links">
+    <div class="wrap split flip">
+      <div class="copy">
+        <p class="eyebrow">Sign-in links</p>
+        <h2 id="links">Every sign-in lands in the right account.</h2>
+        <p>A browser sign-in ends with a link back to Claude. With one account open, it goes straight there. With several, the app asks which one, with the one you opened last at the top.</p>
+      </div>
+      <div class="picker" aria-hidden="true">
+        <h3>Open link in…</h3>
+        <p class="sub">A Claude link for login.</p>
+        <div class="row"><span class="ic" style="background:#1e3a8a">N</span><span><strong>Northwind</strong><small>Open</small></span><span class="key">⌘1</span></div>
+        <div class="row"><span class="ic" style="background:#f97316">L</span><span><strong>Lumen Studio</strong><small>Open</small></span><span class="key">⌘2</span></div>
+        <div class="row"><span class="ic" style="background:#d9653c">P</span><span><strong>Personal</strong><small>Open</small></span><span class="key">⌘3</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature" aria-labelledby="setup">
+    <div class="wrap split">
+      <div class="copy">
+        <p class="eyebrow">Setup</p>
+        <h2 id="setup">One permission, and it shows you where.</h2>
+        <p>App Management lets an open account show its logo in the Dock. Setup tests it for real and opens the right page in System Settings. The app needs nothing else, and it has no account of its own.</p>
+      </div>
+      <div class="shot">
+        <img src="/setup.png" width="1100" height="750" loading="lazy" alt="Setup's permission step: a copy of the System Settings switch to turn on, with three short steps.">
+      </div>
+    </div>
+  </section>
+
+  <section class="how" aria-labelledby="how">
+    <div class="wrap">
+      <p class="eyebrow">How it works</p>
+      <h2 id="how">Your own copy of Claude for each account.</h2>
+      <div class="steps">
+        <div class="step"><b>1</b><h3>Separate data</h3><p>Each account keeps its chats, settings and sign-in in its own folder, <code>Claude-&lt;name&gt;</code>.</p></div>
+        <div class="step"><b>2</b><h3>Its own icon</h3><p>Each runs from a copy of Claude.app with its badge. The copies are APFS clones and take almost no space.</p></div>
+        <div class="step"><b>3</b><h3>Claude untouched</h3><p>The Claude in Applications is never changed, and updates reach every account.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="close" aria-labelledby="get">
+    <div class="wrap">
+      <img class="icon" src="/icon-512.png" width="128" height="128" alt="">
+      <h2 id="get">Get Accounts for Claude Desktop.</h2>
+      <p>Free for macOS 14 and later. You'll also need Claude Desktop.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>
+          Download for Mac
+        </a>
+        <a class="btn btn-quiet" href="https://claude.ai/download">Get Claude Desktop</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>MIT licence · Made by <a href="https://github.com/luigiplr">Luigi Poole</a></span>
+    <span>Not made by or affiliated with Anthropic. Claude is a trademark of Anthropic, PBC.</span>
+  </div>
+</footer>
+</body>
+</html>
