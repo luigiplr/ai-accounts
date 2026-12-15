@@ -1,12 +1,12 @@
 import SwiftUI
 
 @main
-struct AccountsForClaudeApp: App {
+struct AIAccountsApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @AppStorage("onboarded") private var onboarded = false
 
     var body: some Scene {
-        Window("Accounts for Claude Desktop", id: "main") {
+        Window("AI Accounts", id: "main") {
             ContentView()
                 .environmentObject(delegate.model)
                 .environmentObject(Updater.shared)
@@ -24,7 +24,7 @@ struct AccountsForClaudeApp: App {
                     .disabled(!onboarded)
             }
             CommandGroup(replacing: .help) {
-                Link("Accounts for Claude Desktop Help", destination: URL(string: "https://github.com/luigiplr/accounts-for-claude-desktop#readme")!)
+                Link("AI Accounts Help", destination: URL(string: "https://github.com/luigiplr/ai-accounts#readme")!)
             }
         }
     }

@@ -15,8 +15,8 @@ final class Updater: ObservableObject {
     enum State: Equatable { case idle, downloading, ready(version: String), installing, failed }
     @Published private(set) var state: State = .idle
 
-    private static let latest = URL(string: "https://api.github.com/repos/luigiplr/accounts-for-claude-desktop/releases/latest")!
-    private static let asset = "accounts-for-claude-desktop-mac.zip"
+    private static let latest = URL(string: "https://api.github.com/repos/luigiplr/ai-accounts/releases/latest")!
+    private static let asset = "ai-accounts-mac.zip"
     private static let team = "N7TM93NL4Q"
     private var staged: URL?
     private var lastCheck = Date.distantPast

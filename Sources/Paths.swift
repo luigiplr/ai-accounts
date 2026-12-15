@@ -12,10 +12,13 @@ enum Paths {
         let standard = URL(fileURLWithPath: "/Applications/Claude.app")
         if FileManager.default.fileExists(atPath: standard.path) { return standard }
         return NSWorkspace.shared.urlForApplication(withBundleIdentifier: claudeBundleID)
-            .flatMap { $0.path.contains("/Claude Accounts/.instances/") ? nil : $0 }
+            .flatMap { $0.path.contains("/AI Accounts/.instances/") ? nil : $0 }
     }
 
-    static var launchers: URL { home.appending(path: "Applications/Claude Accounts", directoryHint: .isDirectory) }
+    /// Where launchers lived before the app was renamed AI Accounts.
+    static var oldLaunchers: URL { home.appending(path: "Applications/Claude Accounts", directoryHint: .isDirectory) }
+
+    static var launchers: URL { home.appending(path: "Applications/AI Accounts", directoryHint: .isDirectory) }
     static var instances: URL { launchers.appending(path: ".instances", directoryHint: .isDirectory) }
 
     static func launcher(named name: String) -> URL {

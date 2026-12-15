@@ -4,9 +4,9 @@ name: Release
 #
 # Signing happens one of two ways:
 # - On the Ailio cluster (the default): this workflow uploads the app, ad-hoc signed, to a
-#   draft release as accounts-for-claude-desktop-mac-unsigned.app.tar.gz. The cluster's
-#   accounts-for-claude-desktop-release job signs it with the Developer ID, notarizes and
-#   staples it, publishes accounts-for-claude-desktop-mac.zip with SHA256SUMS.txt, removes the
+#   draft release as ai-accounts-mac-unsigned.app.tar.gz. The cluster's
+#   ai-accounts-release job signs it with the Developer ID, notarizes and
+#   staples it, publishes ai-accounts-mac.zip with SHA256SUMS.txt, removes the
 #   unsigned asset and takes the release out of draft.
 # - Here, when these repository secrets are set: MACOS_CERTIFICATE_P12 (base64 .p12),
 #   MACOS_CERTIFICATE_PASSWORD, APPSTORE_CONNECT_KEY_P8 (base64 .p8), APPSTORE_CONNECT_KEY_ID,
@@ -24,8 +24,8 @@ jobs:
   build:
     runs-on: macos-15
     env:
-      APP: "build/Accounts for Claude Desktop.app"
-      ZIP: accounts-for-claude-desktop-mac.zip
+      APP: "build/AI Accounts.app"
+      ZIP: ai-accounts-mac.zip
     steps:
       - uses: actions/checkout@v5
 
@@ -89,7 +89,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --title "Accounts for Claude Desktop ${GITHUB_REF_NAME#v}" --generate-notes
+            || gh release create "$GITHUB_REF_NAME" --title "AI Accounts ${GITHUB_REF_NAME#v}" --generate-notes
           gh release upload "$GITHUB_REF_NAME" "$ZIP" SHA256SUMS.txt --clobber
 
       - name: Hand the unsigned app to the cluster
@@ -98,16 +98,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # No ._ AppleDouble files: on the cluster's Linux they unpack as a second "*.app".
-          COPYFILE_DISABLE=1 tar --no-mac-metadata -czf accounts-for-claude-desktop-mac-unsigned.app.tar.gz -C build "Accounts for Claude Desktop.app"
+          COPYFILE_DISABLE=1 tar --no-mac-metadata -czf ai-accounts-mac-unsigned.app.tar.gz -C build "AI Accounts.app"
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --draft --title "Accounts for Claude Desktop ${GITHUB_REF_NAME#v}" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" accounts-for-claude-desktop-mac-unsigned.app.tar.gz --clobber
+            || gh release create "$GITHUB_REF_NAME" --draft --title "AI Accounts ${GITHUB_REF_NAME#v}" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" ai-accounts-mac-unsigned.app.tar.gz --clobber
 
       - name: Keep the build
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/upload-artifact@v4
         with:
-          name: accounts-for-claude-desktop-mac
+          name: ai-accounts-mac
           path: |
             ${{ env.ZIP }}
             SHA256SUMS.txt

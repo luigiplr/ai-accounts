@@ -77,6 +77,25 @@ enum Dock {
         restart()
     }
 
+    /// Points tiles under `old` at the same paths under `new` (after the folder moved).
+    static func repath(from old: URL, to new: URL) {
+        var changed = false
+        for key in [apps, others] {
+            let list = tiles(key).map { tile -> [String: Any] in
+                guard let p = path(of: tile), p == old.path || p.hasPrefix(old.path + "/") else { return tile }
+                changed = true
+                let moved = URL(fileURLWithPath: new.path + p.dropFirst(old.path.count))
+                var tile = tile
+                var data = tile["tile-data"] as? [String: Any] ?? [:]
+                data["file-data"] = fileData(moved)
+                tile["tile-data"] = data
+                return tile
+            }
+            set(key, list)
+        }
+        if changed { restart() }
+    }
+
     private static func restart() {
         CFPreferencesAppSynchronize(domain)
         Launcher.run("/usr/bin/killall", ["Dock"])

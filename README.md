@@ -2,7 +2,7 @@
   <img src="screenshots/icon.png" width="128" height="128" alt="">
 </p>
 
-<h1 align="center">Accounts for Claude Desktop</h1>
+<h1 align="center">AI Accounts</h1>
 
 <p align="center">
   Run several Claude accounts on one Mac at the same time.<br>
@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest"><strong>Download for Mac</strong></a>
-  &nbsp;·&nbsp; <a href="https://accounts-for-claude-desktop.client-factory-poc.workers.dev">Website</a>
+  <a href="https://github.com/luigiplr/ai-accounts/releases/latest"><strong>Download for Mac</strong></a>
+  &nbsp;·&nbsp; <a href="https://ai-accounts.client-factory-poc.workers.dev">Website</a>
   &nbsp;·&nbsp; macOS 14 or later &nbsp;·&nbsp; Free and open source
 </p>
 
@@ -57,21 +57,21 @@ That's the only permission. The app doesn't need Accessibility or Full Disk Acce
 
 **In the Dock** pins every account on the left of the Dock. **Folder by Downloads** adds them as a stack on the right, next to Downloads. You'll find both in setup and at the bottom of the main window.
 
-The launchers live in `~/Applications/Claude Accounts`, so Spotlight and Launchpad find them too. They work without this app open.
+The launchers live in `~/Applications/AI Accounts`, so Spotlight and Launchpad find them too. They work without this app open.
 
 ## Install
 
-Download `accounts-for-claude-desktop-mac.zip` from the [latest release](https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest), unzip it, and move **Accounts for Claude Desktop** to Applications. Releases are signed with a Developer ID and notarized by Apple. You also need [Claude Desktop](https://claude.ai/download).
+Download `ai-accounts-mac.zip` from the [latest release](https://github.com/luigiplr/ai-accounts/releases/latest), unzip it, and move **AI Accounts** to Applications. Releases are signed with a Developer ID and notarized by Apple. You also need [Claude Desktop](https://claude.ai/download).
 
 **Personal** uses Claude's usual data folder, so if you're signed in already, you stay signed in.
 
 To build it yourself, you need Apple's Command Line Tools (`xcode-select --install`):
 
 ```sh
-git clone https://github.com/luigiplr/accounts-for-claude-desktop
-cd accounts-for-claude-desktop
+git clone https://github.com/luigiplr/ai-accounts
+cd ai-accounts
 sh scripts/build.sh
-open "build/Accounts for Claude Desktop.app"
+open "build/AI Accounts.app"
 ```
 
 ## How it works
@@ -80,7 +80,7 @@ Claude Desktop keeps everything in one data folder. Each extra account gets its 
 
 Claude doesn't stop two copies from opening the same data folder, and that can damage it. So opening an account that's already open brings its window forward.
 
-The Dock shows a running app's own icon, so each extra account runs from its own copy of Claude.app in `~/Applications/Claude Accounts/.instances`, with the badge as that copy's icon. The copies are APFS clones and take almost no disk space. After Claude updates, the app makes a fresh copy the next time you open the account. Claude's own app is never changed.
+The Dock shows a running app's own icon, so each extra account runs from its own copy of Claude.app in `~/Applications/AI Accounts/.instances`, with the badge as that copy's icon. The copies are APFS clones and take almost no disk space. After Claude updates, the app makes a fresh copy the next time you open the account. Claude's own app is never changed.
 
 ## Limits
 
@@ -92,7 +92,7 @@ The Dock shows a running app's own icon, so each extra account runs from its own
 
 Remove an account from its **⋯** menu. Keep its data and you can add it back later under the same name, still signed in, or move the data to the Trash.
 
-To remove everything, delete the app, `~/Applications/Claude Accounts`, and the `Claude-<name>` folders in `~/Library/Application Support`.
+To remove everything, delete the app, `~/Applications/AI Accounts`, and the `Claude-<name>` folders in `~/Library/Application Support`.
 
 ## Development
 

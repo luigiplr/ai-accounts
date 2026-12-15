@@ -1,18 +1,18 @@
 #!/bin/sh
-# Build "Accounts for Claude Desktop.app" (universal, ad-hoc signed) into build/.
+# Build "AI Accounts.app" (universal, ad-hoc signed) into build/.
 # Needs only Apple's Command Line Tools: xcode-select --install
 # The release workflow signs it with a Developer ID and notarizes it (README, Releasing).
 set -eu
 cd "$(dirname "$0")/.."
 version=$(cat VERSION)
-name="Accounts for Claude Desktop"
+name="AI Accounts"
 app="build/$name.app"
 rm -rf build && mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" build/obj
 
 for arch in arm64 x86_64; do
   swiftc -O -parse-as-library -target "$arch-apple-macos14.0" -o "build/obj/app-$arch" Sources/*.swift
 done
-lipo -create build/obj/app-arm64 build/obj/app-x86_64 -output "$app/Contents/MacOS/AccountsForClaude"
+lipo -create build/obj/app-arm64 build/obj/app-x86_64 -output "$app/Contents/MacOS/AIAccounts"
 
 cp assets/AppIcon.icns "$app/Contents/Resources/"
 
@@ -21,10 +21,10 @@ cat > "$app/Contents/Info.plist" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleIdentifier</key><string>io.github.luigiplr.accounts-for-claude-desktop</string>
+  <key>CFBundleIdentifier</key><string>io.github.luigiplr.ai-accounts</string>
   <key>CFBundleName</key><string>$name</string>
   <key>CFBundleDisplayName</key><string>$name</string>
-  <key>CFBundleExecutable</key><string>AccountsForClaude</string>
+  <key>CFBundleExecutable</key><string>AIAccounts</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
@@ -33,8 +33,8 @@ cat > "$app/Contents/Info.plist" <<EOF
   <key>CFBundleURLTypes</key>
   <array>
     <dict>
-      <key>CFBundleURLName</key><string>Accounts for Claude Desktop</string>
-      <key>CFBundleURLSchemes</key><array><string>accounts-for-claude</string></array>
+      <key>CFBundleURLName</key><string>AI Accounts</string>
+      <key>CFBundleURLSchemes</key><array><string>ai-accounts</string></array>
     </dict>
     <dict>
       <key>CFBundleURLName</key><string>Claude links, passed on to the right account</string>

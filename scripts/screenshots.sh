@@ -4,8 +4,8 @@
 # Opens each screen in the background and captures just its window.
 set -eu
 cd "$(dirname "$0")/.."
-[ -d "build/Accounts for Claude Desktop.app" ] || sh scripts/build.sh
-APP="build/Accounts for Claude Desktop.app/Contents/MacOS/AccountsForClaude"
+[ -d "build/AI Accounts.app" ] || sh scripts/build.sh
+APP="build/AI Accounts.app/Contents/MacOS/AIAccounts"
 DEMO=$(mktemp -d)
 trap 'rm -rf "$DEMO"' EXIT
 mkdir -p screenshots "$DEMO/Library/Preferences"

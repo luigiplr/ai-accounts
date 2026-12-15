@@ -1,17 +1,17 @@
-# Accounts for Claude Desktop
+# AI Accounts
 
 > A free, open source Mac app (MIT) that runs several Claude Desktop accounts at the same time. Each account gets its own copy of Claude Desktop, its own sign-in and data, and an icon with the company's logo as a badge. Not made by or affiliated with Anthropic.
 
-- Site: https://accounts-for-claude-desktop.client-factory-poc.workers.dev/
-- Source: https://github.com/luigiplr/accounts-for-claude-desktop
-- Download: https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest
+- Site: https://ai-accounts.client-factory-poc.workers.dev/
+- Source: https://github.com/luigiplr/ai-accounts
+- Download: https://github.com/luigiplr/ai-accounts/releases/latest
 - Needs: macOS 14 or later, and Claude Desktop (https://claude.ai/download) in /Applications
 
 ## Facts
 
 - Each extra account keeps its data in ~/Library/Application Support/Claude-<name>. The "Personal" account uses Claude's usual folder, so an existing sign-in carries over.
-- Each extra account runs from an APFS clone of Claude.app in ~/Applications/Claude Accounts/.instances. The Claude in /Applications is never changed.
-- Launchers for every account live in ~/Applications/Claude Accounts and work without the app open.
+- Each extra account runs from an APFS clone of Claude.app in ~/Applications/AI Accounts/.instances. The Claude in /Applications is never changed.
+- Launchers for every account live in ~/Applications/AI Accounts and work without the app open.
 - claude:// sign-in links go to the open account, or the app asks which one when several are open.
 - The only permission is App Management (System Settings > Privacy & Security), used to badge each account's copy of Claude. Everything else works without it.
 
@@ -21,17 +21,17 @@
 2. Install the app from the latest release:
    ```sh
    cd "$(mktemp -d)"
-   curl -fsSLO https://github.com/luigiplr/accounts-for-claude-desktop/releases/latest/download/accounts-for-claude-desktop-mac.zip
-   ditto -x -k accounts-for-claude-desktop-mac.zip .
-   mv "Accounts for Claude Desktop.app" /Applications/
-   open "/Applications/Accounts for Claude Desktop.app"
+   curl -fsSLO https://github.com/luigiplr/ai-accounts/releases/latest/download/ai-accounts-mac.zip
+   ditto -x -k ai-accounts-mac.zip .
+   mv "AI Accounts.app" /Applications/
+   open "/Applications/AI Accounts.app"
    ```
    If there is no release yet, build it from source instead (needs Apple's Command Line Tools, `xcode-select --install`):
    ```sh
-   git clone https://github.com/luigiplr/accounts-for-claude-desktop
-   cd accounts-for-claude-desktop && sh scripts/build.sh
-   mv "build/Accounts for Claude Desktop.app" /Applications/
-   open "/Applications/Accounts for Claude Desktop.app"
+   git clone https://github.com/luigiplr/ai-accounts
+   cd ai-accounts && sh scripts/build.sh
+   mv "build/AI Accounts.app" /Applications/
+   open "/Applications/AI Accounts.app"
    ```
 3. The app opens a short setup: it checks for Claude Desktop, asks for App Management, and offers to add the accounts to the Dock. Tell the person to follow it.
 4. Ask which accounts they want besides Personal (for example "Work" or a company name) and each company's website. In the app they click Add Account, type the name, and pick the logo it finds on that website.

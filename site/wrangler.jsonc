@@ -1,7 +1,7 @@
 {
   // The landing page: static files only, on workers.dev.
   // Deploy: sh scripts/deploy-site.sh
-  "name": "accounts-for-claude-desktop",
+  "name": "ai-accounts",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "assets": { "directory": "./public" }

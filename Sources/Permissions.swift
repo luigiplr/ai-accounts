@@ -111,7 +111,7 @@ struct SettingsMock: View {
             Divider().overlay(.white.opacity(0.1))
             HStack(spacing: 10) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 26, height: 26)
-                Text("Accounts for Claude Desktop")
+                Text("AI Accounts")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.white)
                 Spacer()
@@ -130,7 +130,7 @@ struct SettingsMock: View {
             demoOn.toggle()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(allowed ? "App Management is on" : "Turn on Accounts for Claude Desktop under App Management")
+        .accessibilityLabel(allowed ? "App Management is on" : "Turn on AI Accounts under App Management")
     }
 }
 

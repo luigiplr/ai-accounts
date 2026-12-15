@@ -62,7 +62,7 @@ enum Router {
     /// The JavaScript a launcher runs after Claude starts, to take the links back.
     /// It does nothing when this app isn't installed.
     static var reclaimScript: String {
-        let id = Bundle.main.bundleIdentifier ?? "io.github.luigiplr.accounts-for-claude-desktop"
+        let id = Bundle.main.bundleIdentifier ?? "io.github.luigiplr.ai-accounts"
         let schemes = Router.schemes.map { "\"\($0)\"" }.joined(separator: ",")
         return #"ObjC.import("AppKit");ObjC.import("CoreServices");if($.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier("\#(id)").js){[\#(schemes)].forEach(function(s){$.LSSetDefaultHandlerForURLScheme($(s),$("\#(id)"))})}"#
     }

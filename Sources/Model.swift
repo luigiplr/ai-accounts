@@ -37,6 +37,7 @@ final class Model: ObservableObject {
     func load() {
         claudeInstalled = Paths.claudeApp != nil
         guard claudeInstalled else { return }
+        moveOldLaunchers()
         do {
             try FileManager.default.createDirectory(at: Paths.launchers, withIntermediateDirectories: true)
             if !FileManager.default.fileExists(atPath: Paths.launcher(named: Launcher.personalName).path) {
@@ -64,6 +65,22 @@ final class Model: ObservableObject {
         refreshRunning()
         refreshDock()
         Router.claim()
+    }
+
+    /// The launchers folder was "Claude Accounts" before the rename. Moves it, once,
+    /// unless an account is running from it, and moves its Dock tiles along.
+    private func moveOldLaunchers() {
+        let fm = FileManager.default
+        let old = Paths.oldLaunchers, new = Paths.launchers
+        guard fm.fileExists(atPath: old.path), !fm.fileExists(atPath: new.path) else { return }
+        let inUse = NSWorkspace.shared.runningApplications.contains { $0.bundleURL?.path.hasPrefix(old.path + "/") == true }
+        guard !inUse else { return }
+        do {
+            try fm.moveItem(at: old, to: new)
+            Dock.repath(from: old, to: new)
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 
     private func scan() {

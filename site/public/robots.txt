@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://accounts-for-claude-desktop.client-factory-poc.workers.dev/sitemap.xml
+Sitemap: https://ai-accounts.client-factory-poc.workers.dev/sitemap.xml

@@ -1,7 +1,7 @@
 import AppKit
 import CoreServices
 
-/// Writes the small launcher apps in ~/Applications/Claude Accounts.
+/// Writes the small launcher apps in ~/Applications/AI Accounts.
 ///
 /// Each launcher is a shell script in an app bundle, so it keeps working from the
 /// Dock or Spotlight without this app running, and survives this app being deleted.
@@ -23,8 +23,8 @@ enum Launcher {
     private static let activate = #"function run(a){ObjC.import("AppKit");$.NSRunningApplication.runningApplicationWithProcessIdentifier(+a[0]).activateWithOptions(3)}"#
 
     /// This app's own link scheme: a launcher hands an account over with
-    /// accounts-for-claude://open?account=<name> when its copy needs preparing.
-    static let scheme = "accounts-for-claude"
+    /// ai-accounts://open?account=<name> when its copy needs preparing.
+    static let scheme = "ai-accounts"
 
     /// Takes Claude's links back a few seconds after Claude starts (Router), in the
     /// background so the launcher can exit.
@@ -39,7 +39,7 @@ enum Launcher {
     static func personalScript(claude: URL) -> String {
         """
         #!/bin/bash
-        # Made by Accounts for Claude Desktop. Opens Claude on its default data folder.
+        # Made by AI Accounts. Opens Claude on its default data folder.
         pid=$(/bin/ps -axo pid=,command= | /usr/bin/grep -E '/Contents/MacOS/Claude( |$)' | /usr/bin/grep -v -e '--user-data-dir' -e grep | /usr/bin/awk '{print $1; exit}')
         [ -n "$pid" ] && exec /usr/bin/osascript -l JavaScript -e '\(activate)' "$pid"
         \(reclaim)
@@ -52,7 +52,7 @@ enum Launcher {
         let query = name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? name
         return """
         #!/bin/bash
-        # Made by Accounts for Claude Desktop. Opens Claude for the \(name) account,
+        # Made by AI Accounts. Opens Claude for the \(name) account,
         # from its own copy of Claude.app, which carries this account's badge.
         data=\(shellQuote(Paths.data(named: name).path))
         src=\(shellQuote(claude.path))
