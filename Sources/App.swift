@@ -10,6 +10,7 @@ struct AccountsForClaudeApp: App {
         Window("Accounts for Claude Desktop", id: "main") {
             ContentView().environmentObject(model)
         }
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(replacing: .newItem) {}

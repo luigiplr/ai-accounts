@@ -1,36 +1,76 @@
 import AppKit
 
-/// Finds a company's logo from its website: the icons its home page and web app
+/// Finds a company's logos on its website: the icons its home page and web app
 /// manifest list, biggest first, then /favicon.ico. Talks only to that site.
 enum LogoFetcher {
     struct Failure: LocalizedError {
         var errorDescription: String? { "Couldn't find a logo on that site." }
     }
 
-    static func fetch(_ input: String) async throws -> NSImage {
+    /// Up to `limit` distinct logos from the site, biggest first.
+    static func candidates(_ input: String, limit: Int = 4) async throws -> [NSImage] {
         let site = try siteURL(input)
-        var candidates: [(url: URL, size: Int)] = []
+        var found: [(url: URL, size: Int)] = []
         if let (data, response) = try? await get(site),
            let html = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) {
             let base = response.url ?? site
-            candidates += linkIcons(in: html, base: base)
+            found += linkIcons(in: html, base: base)
             if let manifest = manifestURL(in: html, base: base) {
-                candidates += await manifestIcons(manifest)
+                found += await manifestIcons(manifest)
             }
         }
-        candidates.sort { $0.size > $1.size }
-        candidates.append((site.appending(path: "favicon.ico"), 0))
+        found.sort { $0.size > $1.size }
+        found.append((site.appending(path: "favicon.ico"), 0))
+        var seen = Set<URL>()
+        let urls = found.map(\.url).filter { seen.insert($0).inserted }.prefix(10)
 
-        var best: NSImage?
-        var bestSize = 0
-        for c in candidates.prefix(8) {
-            guard let (data, _) = try? await get(c.url), let image = NSImage(data: data) else { continue }
-            let px = pixelSize(image)
-            if px > bestSize { best = image; bestSize = px }
-            if bestSize >= 256 { break }
+        // Download in parallel, keep the order.
+        let images = await withTaskGroup(of: (Int, NSImage?).self) { group in
+            for (i, url) in urls.enumerated() {
+                group.addTask {
+                    let image = (try? await get(url)).flatMap { NSImage(data: $0.0) }
+                    return (i, image)
+                }
+            }
+            var out = [(Int, NSImage)]()
+            for await (i, image) in group { if let image { out.append((i, image)) } }
+            return out.sorted { $0.0 < $1.0 }.map(\.1)
         }
-        guard let best else { throw Failure() }
-        return best
+        // Drop near-duplicates (the same picture at several sizes) and anything tiny
+        // when something bigger exists.
+        var picked: [NSImage] = []
+        var fingerprints = Set<String>()
+        for image in images.sorted(by: { pixelSize($0) > pixelSize($1) }) {
+            let fp = fingerprint(image)
+            guard fingerprints.insert(fp).inserted else { continue }
+            if pixelSize(image) < 48, !picked.isEmpty { continue }
+            picked.append(image)
+            if picked.count == limit { break }
+        }
+        guard !picked.isEmpty else { throw Failure() }
+        return picked
+    }
+
+    /// The site to try for a company name: "Acme Corp" → acmecorp.com.
+    static func guessSite(for name: String) -> String? {
+        let slug = name.lowercased().unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) && $0.isASCII }
+        guard slug.count >= 2 else { return nil }
+        let s = String(String.UnicodeScalarView(slug))
+        return name.contains(".") ? name.lowercased().replacingOccurrences(of: " ", with: "") : s + ".com"
+    }
+
+    /// An 8×8 grayscale thumbnail, to tell the same logo at two sizes apart from two logos.
+    private static func fingerprint(_ image: NSImage) -> String {
+        guard let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let ctx = CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 8,
+                                  space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)
+        else { return UUID().uuidString }
+        ctx.setFillColor(gray: 1, alpha: 1)
+        ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 8, height: 8))
+        guard let data = ctx.data else { return UUID().uuidString }
+        let px = data.bindMemory(to: UInt8.self, capacity: 64)
+        return (0..<64).map { String(px[$0] / 32) }.joined()
     }
 
     private static func siteURL(_ input: String) throws -> URL {

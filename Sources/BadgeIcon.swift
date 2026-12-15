@@ -105,3 +105,34 @@ enum BadgeIcon {
         return ctx.makeImage()
     }
 }
+
+/// A logo made from an account's initials, for accounts without one.
+enum Monogram {
+    static let colors: [NSColor] = [
+        NSColor(srgbRed: 0.36, green: 0.42, blue: 0.86, alpha: 1), // indigo
+        NSColor(srgbRed: 0.20, green: 0.62, blue: 0.55, alpha: 1), // teal
+        NSColor(srgbRed: 0.85, green: 0.47, blue: 0.34, alpha: 1), // clay
+        NSColor(srgbRed: 0.55, green: 0.36, blue: 0.80, alpha: 1), // violet
+        NSColor(srgbRed: 0.16, green: 0.17, blue: 0.22, alpha: 1), // ink
+    ]
+
+    static func initials(_ name: String) -> String {
+        let words = name.split { !$0.isLetter && !$0.isNumber }
+        let letters = words.prefix(2).compactMap(\.first)
+        return String(letters).uppercased()
+    }
+
+    static func image(_ name: String, color: NSColor) -> NSImage {
+        let text = initials(name).isEmpty ? "?" : initials(name)
+        return NSImage(size: NSSize(width: 512, height: 512), flipped: false) { r in
+            let top = color.blended(withFraction: 0.18, of: .white) ?? color
+            NSGradient(starting: top, ending: color)?.draw(in: r, angle: -90)
+            let font = NSFont.systemFont(ofSize: text.count > 1 ? 210 : 260, weight: .semibold)
+            let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white]
+            let size = (text as NSString).size(withAttributes: attrs)
+            (text as NSString).draw(at: NSPoint(x: r.midX - size.width / 2, y: r.midY - size.height / 2 + font.descender / 2),
+                                    withAttributes: attrs)
+            return true
+        }
+    }
+}

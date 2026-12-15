@@ -4,35 +4,20 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @EnvironmentObject var model: Model
     @AppStorage("onboarded") private var onboarded = false
-    @State private var adding = false
-    @State private var editing: Account?
 
     var body: some View {
-        if onboarded {
-            main
-        } else {
-            OnboardingView { withAnimation { onboarded = true } }
-        }
-    }
-
-    private var main: some View {
-        Group {
-            if model.claudeInstalled {
-                list
+        ZStack {
+            Backdrop()
+            if onboarded {
+                MainView()
+                    .transition(.opacity)
             } else {
-                missingClaude
+                OnboardingView { withAnimation(.easeInOut(duration: 0.4)) { onboarded = true } }
+                    .transition(.opacity)
             }
         }
-        .frame(minWidth: 420, idealWidth: 440, minHeight: 360, idealHeight: 440)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button { adding = true } label: { Label("Add Account", systemImage: "plus") }
-                    .help("Add an account")
-                    .disabled(!model.claudeInstalled)
-            }
-        }
-        .sheet(isPresented: $adding) { LogoSheet(account: nil) }
-        .sheet(item: $editing) { LogoSheet(account: $0) }
+        .frame(width: 860, height: 540)
+        .environment(\.colorScheme, .dark)
         .alert("Something went wrong", isPresented: .init(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK") { model.error = nil }
         } message: {
@@ -42,37 +27,119 @@ struct ContentView: View {
             model.load()
         }
     }
+}
 
-    private var list: some View {
-        Form {
-            Section {
-                ForEach(model.accounts) { account in
-                    AccountRow(account: account, running: model.isRunning(account), editLogo: { editing = account })
-                }
-            } footer: {
-                Text("Each account keeps its own sign-in and data, and they can all be open at once.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
+struct MainView: View {
+    @EnvironmentObject var model: Model
+    // `-ScreenshotAddSheet YES` opens the add sheet at launch (scripts/screenshots.sh).
+    @State private var adding = UserDefaults.standard.bool(forKey: "ScreenshotAddSheet")
+    @State private var editing: Account?
 
-            Section("Dock") {
-                Toggle("Keep accounts in the Dock", isOn: .init(get: { model.inDock }, set: { model.setInDock($0) }))
-                Toggle("Show the folder next to Downloads", isOn: .init(get: { model.folderInDock }, set: { model.setFolderInDock($0) }))
-            }
+    var body: some View {
+        HStack(spacing: 0) {
+            hero
+                .frame(width: 360)
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(.trailing, 36)
+                .padding(.top, 56)
+                .padding(.bottom, 28)
         }
-        .formStyle(.grouped)
+        .sheet(isPresented: $adding) { LogoSheet(account: nil) }
+        .sheet(item: $editing) { LogoSheet(account: $0) }
     }
 
-    private var missingClaude: some View {
-        ContentUnavailableView {
-            Label("Claude Desktop isn't installed", systemImage: "arrow.down.app")
-        } description: {
-            Text("Install it, then come back here.")
-        } actions: {
-            Link("Get Claude Desktop", destination: URL(string: "https://claude.ai/download")!)
-                .buttonStyle(.borderedProminent)
-            Button("Check Again") { model.load() }
+    private var openCount: Int { model.accounts.filter(model.isRunning).count }
+
+    private var hero: some View {
+        VStack(spacing: 18) {
+            Spacer()
+            if model.claudeInstalled {
+                HeroStack(icons: model.accounts.map(\.icon))
+            } else {
+                Orb(symbol: "arrow.down.app")
+            }
+            HStack(spacing: 7) {
+                StatusDot(on: openCount > 0)
+                Text(model.claudeInstalled
+                     ? (openCount == 0 ? "\(model.accounts.count) accounts" : "\(openCount) of \(model.accounts.count) open")
+                     : "Claude Desktop not found")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .contentTransition(.numericText())
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .glass(radius: 20)
+            Spacer()
         }
+    }
+
+    @ViewBuilder private var content: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Accounts")
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(.white)
+            Text("Each one signs in on its own and can stay open beside the others.")
+                .font(.system(size: 14))
+                .foregroundStyle(.white.opacity(0.65))
+                .padding(.top, 6)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if model.claudeInstalled {
+                ScrollView {
+                    VStack(spacing: 8) {
+                        ForEach(model.accounts) { account in
+                            AccountRow(account: account, running: model.isRunning(account), editLogo: { editing = account })
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .scrollIndicators(.never)
+                .frame(maxHeight: 290)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 22)
+
+                Button { adding = true } label: {
+                    Label("Add Account", systemImage: "plus")
+                }
+                .buttonStyle(PillButtonStyle())
+                .padding(.top, 14)
+
+                Spacer(minLength: 16)
+                dockSettings
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("This app opens Claude Desktop, so it needs to be installed first.")
+                        .foregroundStyle(.white.opacity(0.75))
+                    HStack {
+                        Link("Get Claude Desktop", destination: URL(string: "https://claude.ai/download")!)
+                            .buttonStyle(PillButtonStyle(prominent: true))
+                        Button("Check Again") { model.load() }
+                            .buttonStyle(PillButtonStyle())
+                    }
+                }
+                .padding(.top, 24)
+                Spacer()
+            }
+        }
+    }
+
+    private var dockSettings: some View {
+        HStack(spacing: 18) {
+            Image(systemName: "dock.rectangle")
+                .foregroundStyle(.white.opacity(0.6))
+            Toggle("In the Dock", isOn: .init(get: { model.inDock }, set: { model.setInDock($0) }))
+            Toggle("Folder by Downloads", isOn: .init(get: { model.folderInDock }, set: { model.setFolderInDock($0) }))
+        }
+        .toggleStyle(.switch)
+        .tint(Theme.teal)
+        .controlSize(.mini)
+        .font(.system(size: 12, weight: .medium))
+        .foregroundStyle(.white.opacity(0.8))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .glass(radius: 12)
     }
 }
 
@@ -82,26 +149,29 @@ struct AccountRow: View {
     let running: Bool
     let editLogo: () -> Void
     @State private var confirmingRemove = false
+    @State private var hovering = false
 
     var body: some View {
         HStack(spacing: 12) {
             Image(nsImage: account.icon)
                 .resizable()
                 .interpolation(.high)
-                .frame(width: 40, height: 40)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(account.name).font(.headline)
-                HStack(spacing: 5) {
-                    Circle()
-                        .fill(running ? Color.green : Color.secondary.opacity(0.35))
-                        .frame(width: 7, height: 7)
-                    Text(running ? "Open" : "Closed")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                .frame(width: 38, height: 38)
+                .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(account.name)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(.white)
+                HStack(spacing: 6) {
+                    StatusDot(on: running)
+                    Text(running ? "Open" : account.isPersonal ? "Your usual sign-in" : "Closed")
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.white.opacity(0.6))
                 }
             }
             Spacer()
             Button(running ? "Show" : "Open") { model.open(account) }
+                .buttonStyle(PillButtonStyle(prominent: !running))
             Menu {
                 if !account.isPersonal {
                     Button("Change Logo…", action: editLogo)
@@ -116,15 +186,23 @@ struct AccountRow: View {
                         .disabled(running)
                 }
             } label: {
-                Image(systemName: "ellipsis.circle")
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .frame(width: 26, height: 26)
+                    .contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
             .help("More")
         }
-        .padding(.vertical, 2)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .glass(radius: 14, highlighted: hovering)
         .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.15), value: hovering)
         .onTapGesture(count: 2) { model.open(account) }
         .confirmationDialog("Remove \(account.name)?", isPresented: $confirmingRemove) {
             Button("Remove") { model.remove(account, deleteData: false) }
@@ -135,155 +213,3 @@ struct AccountRow: View {
     }
 }
 
-/// Adds an account, or changes an account's logo when `account` is set.
-struct LogoSheet: View {
-    @EnvironmentObject var model: Model
-    @Environment(\.dismiss) private var dismiss
-    let account: Account?
-
-    @State private var name = ""
-    @State private var website = ""
-    @State private var logo: NSImage?
-    @State private var preview: NSImage?
-    @State private var fetching = false
-    @State private var fetchError: String?
-    @State private var dropTargeted = false
-    @FocusState private var nameFocused: Bool
-
-    private var nameProblem: String? { account == nil ? model.problem(with: name) : nil }
-    private var canSave: Bool { logo != nil && nameProblem == nil }
-
-    var body: some View {
-        VStack(spacing: 18) {
-            badge
-            Form {
-                if account == nil {
-                    TextField("Name", text: $name, prompt: Text("Work"))
-                        .focused($nameFocused)
-                }
-                LabeledContent("Logo") {
-                    HStack {
-                        TextField("Website", text: $website, prompt: Text("company.com"))
-                            .labelsHidden()
-                            .onSubmit(fetch)
-                        Button(action: fetch) {
-                            if fetching { ProgressView().controlSize(.small) } else { Text("Get") }
-                        }
-                        .disabled(website.trimmingCharacters(in: .whitespaces).isEmpty || fetching)
-                        Button("Choose…", action: choose)
-                    }
-                }
-            }
-            .formStyle(.grouped)
-            .scrollDisabled(true)
-            .frame(height: account == nil ? 110 : 70)
-
-            Group {
-                if let fetchError {
-                    Text(fetchError).foregroundStyle(.red)
-                } else if let problem = nameProblem, !problem.isEmpty {
-                    Text(problem).foregroundStyle(.red)
-                } else if account == nil {
-                    Text("Sign in to it with your other Claude windows closed.").foregroundStyle(.secondary)
-                } else {
-                    Text(" ")
-                }
-            }
-            .font(.callout)
-            .frame(maxWidth: .infinity)
-
-            HStack {
-                Spacer()
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(account == nil ? "Add" : "Save", action: save)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(!canSave)
-            }
-        }
-        .padding(20)
-        .frame(width: 400)
-        .onAppear {
-            render()
-            nameFocused = true
-        }
-        .onPasteCommand(of: [.image, .png, .tiff, .fileURL]) { _ in
-            if let image = NSImage(pasteboard: .general) { set(image) }
-        }
-    }
-
-    private var badge: some View {
-        ZStack {
-            if let preview {
-                Image(nsImage: preview)
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: 128, height: 128)
-            }
-        }
-        .frame(width: 148, height: 148)
-        .background {
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .strokeBorder(dropTargeted ? Color.accentColor : .clear, lineWidth: 2)
-                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(.quaternary.opacity(dropTargeted ? 1 : 0.5)))
-        }
-        .overlay(alignment: .bottom) {
-            if logo == nil {
-                Text("Drop or paste a logo")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .offset(y: 22)
-            }
-        }
-        .padding(.bottom, logo == nil ? 18 : 0)
-        .onDrop(of: [.image, .fileURL], isTargeted: $dropTargeted) { providers in
-            guard let provider = providers.first(where: { $0.canLoadObject(ofClass: NSImage.self) }) else { return false }
-            _ = provider.loadObject(ofClass: NSImage.self) { object, _ in
-                guard let image = object as? NSImage else { return }
-                DispatchQueue.main.async { set(image) }
-            }
-            return true
-        }
-        .accessibilityLabel("Icon preview")
-    }
-
-    private func set(_ image: NSImage) {
-        logo = image
-        fetchError = nil
-        render()
-    }
-
-    private func render() {
-        let source = logo ?? account.flatMap { NSImage(contentsOf: $0.launcher.appending(path: "Contents/Resources/Logo.png")) }
-        if let cg = BadgeIcon.render(logo: source) {
-            preview = NSImage(cgImage: cg, size: NSSize(width: 128, height: 128))
-        }
-    }
-
-    private func fetch() {
-        let site = website
-        fetching = true
-        fetchError = nil
-        Task {
-            do { set(try await LogoFetcher.fetch(site)) } catch { fetchError = error.localizedDescription }
-            fetching = false
-        }
-    }
-
-    private func choose() {
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.image]
-        panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url, let image = NSImage(contentsOf: url) else { return }
-        set(image)
-    }
-
-    private func save() {
-        guard let logo else { return }
-        if let account {
-            model.changeLogo(account, to: logo)
-            dismiss()
-        } else if model.add(name: name, logo: logo) {
-            dismiss()
-        }
-    }
-}

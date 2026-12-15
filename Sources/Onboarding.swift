@@ -4,7 +4,6 @@ import SwiftUI
 /// first account. Shown again from the app menu's "Setup Assistant…".
 struct OnboardingView: View {
     @EnvironmentObject var model: Model
-    @Environment(\.colorScheme) private var scheme
     let finish: () -> Void
 
     // `-OnboardingStartPage n` at launch opens page n, for screenshots.
@@ -18,26 +17,30 @@ struct OnboardingView: View {
     private let pages = 4
 
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                switch page {
-                case 0: welcome
-                case 1: requirements
-                case 2: dock
-                default: firstAccount
+        HStack(spacing: 0) {
+            hero
+                .frame(width: 360)
+                .id("hero\(page)")
+                .transition(.opacity.combined(with: .scale(scale: 0.92)))
+            VStack(alignment: .leading, spacing: 0) {
+                Group {
+                    switch page {
+                    case 0: welcome
+                    case 1: requirements
+                    case 2: dock
+                    default: firstAccount
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .id(page)
+                .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
+                                        removal: .move(edge: .leading).combined(with: .opacity)))
+                footer
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .padding(.horizontal, 40)
-            .padding(.top, 28)
-            .id(page)
-            .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
-                                    removal: .move(edge: .leading).combined(with: .opacity)))
-
-            Divider()
-            footer
+            .padding(.trailing, 40)
+            .padding(.top, 64)
+            .padding(.bottom, 28)
         }
-        .frame(width: 520, height: 470)
         .sheet(isPresented: $adding, onDismiss: {
             if model.accounts.count > countBeforeAdding { finish() }
         }) { LogoSheet(account: nil) }
@@ -47,159 +50,137 @@ struct OnboardingView: View {
         }
     }
 
+    // MARK: Hero
+
+    @ViewBuilder private var hero: some View {
+        switch page {
+        case 0: HeroStack(icons: [NSApp.applicationIconImage], size: 170)
+        case 1: Orb(symbol: appManagement == .allowed ? "checkmark.shield" : "shield.lefthalf.filled", tint: Theme.teal)
+        case 2: Orb(symbol: "dock.rectangle", tint: Color(red: 0.45, green: 0.50, blue: 0.95))
+        default: HeroStack(icons: model.accounts.map(\.icon), size: 140, trailingPlus: true)
+        }
+    }
+
     // MARK: Pages
 
     private var welcome: some View {
-        VStack(spacing: 22) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .frame(width: 104, height: 104)
-            VStack(spacing: 8) {
-                Text("Several Claude accounts, side by side")
-                    .font(.title2.weight(.semibold))
-                Text("Each account gets its own Claude, signed in on its own.")
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            title("Claude accounts, side by side")
+            subtitle("Each account gets its own Claude, signed in on its own.")
+            VStack(alignment: .leading, spacing: 16) {
+                feature("person.2.fill", "Separate sign-ins", "Chats, settings and connectors stay with their account.")
+                feature("app.badge.fill", "A logo on each icon", "Tell them apart in the Dock, even while they're open.")
+                feature("macwindow.on.rectangle", "Open together", "Switch accounts without signing out.")
             }
-            .multilineTextAlignment(.center)
-            VStack(alignment: .leading, spacing: 14) {
-                feature("person.2", "Separate sign-ins", "Chats, settings and connectors stay with their account.")
-                feature("app.badge", "A logo on each icon", "Tell them apart in the Dock, even while they're open.")
-                feature("macwindow.on.rectangle", "Open together", "Switch between accounts without signing out.")
-            }
-            .padding(.top, 4)
-            Spacer(minLength: 0)
+            .padding(.top, 28)
         }
     }
 
     private var requirements: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            header("Before you start", "Two quick checks.")
-            VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
+            title("Before you start")
+            subtitle("Two quick checks.")
+            VStack(spacing: 10) {
                 checkRow(
-                    symbol: "checkmark.seal",
+                    symbol: "shippingbox.fill",
                     title: "Claude Desktop",
-                    detail: model.claudeInstalled ? "Found in Applications." : "This app opens Claude Desktop, so it needs to be installed.",
+                    detail: model.claudeInstalled ? "Found in Applications." : "This app opens Claude Desktop, so install it first.",
                     state: model.claudeInstalled ? .done : .action
                 ) {
-                    if !model.claudeInstalled {
-                        HStack {
-                            Link("Get Claude", destination: URL(string: "https://claude.ai/download")!)
-                            Button("Check Again") { model.load(); if model.claudeInstalled { recheck() } }
-                        }
+                    HStack(spacing: 6) {
+                        Link("Get Claude", destination: URL(string: "https://claude.ai/download")!)
+                            .buttonStyle(PillButtonStyle())
+                        Button("Check") { model.load(); if model.claudeInstalled { recheck() } }
+                            .buttonStyle(PillButtonStyle())
                     }
                 }
-                Divider().padding(.leading, 44)
                 checkRow(
-                    symbol: "app.badge.checkmark",
+                    symbol: "lock.shield.fill",
                     title: "App Management",
                     detail: appManagementDetail,
-                    state: appManagement == .allowed ? .done : appManagement == .checking ? .busy : appManagement == .blocked ? .action : .idle
+                    state: appManagement == .allowed ? .done : appManagement == .checking ? .busy : .action
                 ) {
                     switch appManagement {
                     case .blocked:
-                        Button("Open System Settings") { NSWorkspace.shared.open(AppManagement.settingsURL) }
-                    case .unknown:
-                        Button("Check") { recheck() }.disabled(!model.claudeInstalled)
+                        Button("Open Settings") { NSWorkspace.shared.open(AppManagement.settingsURL) }
+                            .buttonStyle(PillButtonStyle(prominent: true))
                     default:
-                        EmptyView()
+                        Button("Check") { recheck() }
+                            .buttonStyle(PillButtonStyle())
+                            .disabled(!model.claudeInstalled)
                     }
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.background.secondary))
-            Text("This app only changes its own copies of Claude. The Claude in Applications is never touched.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
+            .padding(.top, 26)
+            note("This app only changes its own copies of Claude. The Claude in Applications is never touched.")
         }
         .onAppear { if appManagement == .unknown, model.claudeInstalled { recheck() } }
     }
 
     private var appManagementDetail: String {
         switch appManagement {
-        case .allowed: "Allowed. Logos show on running Dock icons."
+        case .allowed: "Allowed. Logos show on open accounts in the Dock."
         case .checking: "Checking…"
-        case .blocked: "Turn on Accounts for Claude Desktop, then come back. Without it, running accounts show the plain Claude icon."
-        case .unknown: "Lets each account's logo show on its Dock icon while it's open."
+        case .blocked: "Turn on Accounts for Claude Desktop, then come back. Without it, open accounts show the plain Claude icon."
+        case .unknown: "Lets each account's logo show in the Dock while it's open."
         }
     }
 
     private var dock: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            header("Your Dock", "You can change these later.")
-            VStack(spacing: 0) {
-                toggleRow("dock.rectangle", "Keep accounts in the Dock", "One icon per account, on the left.", $dockApps)
-                Divider().padding(.leading, 44)
-                toggleRow("folder", "Folder next to Downloads", "All your accounts in one stack.", $dockFolder)
+        VStack(alignment: .leading, spacing: 0) {
+            title("Your Dock")
+            subtitle("You can change these later.")
+            VStack(spacing: 10) {
+                toggleRow("square.grid.3x1.below.line.grid.1x2", "Keep accounts in the Dock", "One icon per account, on the left.", $dockApps)
+                toggleRow("folder.fill", "Folder by Downloads", "All your accounts in one stack.", $dockFolder)
             }
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.background.secondary))
-            Text("The Dock restarts for a moment when it changes.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
+            .padding(.top, 26)
+            note("The Dock restarts for a moment when it changes.")
         }
     }
 
     private var firstAccount: some View {
-        VStack(spacing: 20) {
-            HStack(spacing: -14) {
-                ForEach(model.accounts.prefix(3)) { a in
-                    Image(nsImage: a.icon).resizable().frame(width: 72, height: 72)
-                }
-                Image(systemName: "plus")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 58, height: 58)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.tertiary, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
-                    .padding(.leading, 24)
-            }
-            .padding(.top, 12)
-            VStack(spacing: 8) {
-                Text(model.accounts.count > 1 ? "Add an account" : "Add your first account")
-                    .font(.title2.weight(.semibold))
-                Text(model.accounts.count > 1
-                     ? "Your existing accounts are already here. Add another, or start using them."
+        VStack(alignment: .leading, spacing: 0) {
+            title(model.accounts.count > 1 ? "Add an account" : "Add your first account")
+            subtitle(model.accounts.count > 1
+                     ? "Your existing accounts are already set up. Add another, or start using them."
                      : "Personal is your current Claude sign-in. Add one for work, a client, or anything else.")
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-            }
             Button {
                 countBeforeAdding = model.accounts.count
                 adding = true
             } label: {
-                Label("Add Account", systemImage: "plus").padding(.horizontal, 8)
+                Label("Add Account", systemImage: "plus")
             }
-            .controlSize(.large)
-            .buttonStyle(.borderedProminent)
-            Text("Sign in to each new account with your other Claude windows closed.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
+            .buttonStyle(PillButtonStyle(prominent: true, large: true))
+            .padding(.top, 28)
+            note("Sign in to each new account with your other Claude windows closed.")
         }
     }
 
     // MARK: Footer
 
     private var footer: some View {
-        HStack {
-            HStack(spacing: 7) {
+        HStack(spacing: 10) {
+            HStack(spacing: 6) {
                 ForEach(0..<pages, id: \.self) { i in
-                    Circle()
-                        .fill(i == page ? Color.accentColor : Color.secondary.opacity(0.3))
-                        .frame(width: 7, height: 7)
+                    Capsule()
+                        .fill(.white.opacity(i == page ? 0.9 : 0.25))
+                        .frame(width: i == page ? 18 : 6, height: 6)
                 }
             }
+            .animation(.snappy, value: page)
             .accessibilityElement()
             .accessibilityLabel("Step \(page + 1) of \(pages)")
             Spacer()
             if page > 0 {
                 Button("Back") { go(page - 1) }
+                    .buttonStyle(PillButtonStyle(large: true))
             }
             Button(primaryTitle, action: next)
+                .buttonStyle(PillButtonStyle(prominent: true, large: true))
                 .keyboardShortcut(.defaultAction)
                 .disabled(page == 1 && !model.claudeInstalled)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
     }
 
     private var primaryTitle: String {
@@ -225,74 +206,102 @@ struct OnboardingView: View {
     }
 
     private func go(_ p: Int) {
-        withAnimation(.snappy(duration: 0.3)) { page = p }
+        withAnimation(.snappy(duration: 0.35)) { page = p }
     }
 
     private func recheck() {
         appManagement = .checking
-        Task { appManagement = await AppManagement.check() }
+        Task {
+            let result = await AppManagement.check()
+            withAnimation(.snappy) { appManagement = result }
+        }
     }
 
     // MARK: Pieces
 
-    private func header(_ title: String, _ subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.title2.weight(.semibold))
-            Text(subtitle).foregroundStyle(.secondary)
-        }
+    private func title(_ s: String) -> some View {
+        Text(s)
+            .font(.system(size: 30, weight: .semibold))
+            .foregroundStyle(.white)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func subtitle(_ s: String) -> some View {
+        Text(s)
+            .font(.system(size: 14))
+            .foregroundStyle(.white.opacity(0.65))
+            .padding(.top, 8)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func note(_ s: String) -> some View {
+        Text(s)
+            .font(.system(size: 12))
+            .foregroundStyle(.white.opacity(0.5))
+            .padding(.top, 16)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func feature(_ symbol: String, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .center, spacing: 14) {
             Image(systemName: symbol)
-                .font(.system(size: 20))
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 30)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .glass(radius: 10)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).foregroundStyle(.secondary)
+                Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                Text(detail).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.6))
             }
         }
     }
 
-    private enum RowState { case idle, busy, done, action }
+    private enum RowState { case busy, done, action }
 
     private func checkRow<Trailing: View>(symbol: String, title: String, detail: String, state: RowState,
                                           @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack(alignment: .center, spacing: 12) {
             Image(systemName: symbol)
-                .font(.system(size: 18))
-                .foregroundStyle(.secondary)
-                .frame(width: 22)
+                .font(.system(size: 15))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 34, height: 34)
+                .glass(radius: 10)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                Text(detail).font(.system(size: 12)).foregroundStyle(.white.opacity(0.6))
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             switch state {
-            case .done: Image(systemName: "checkmark.circle.fill").font(.title3).foregroundStyle(.green)
+            case .done:
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Theme.teal)
+                    .shadow(color: Theme.teal.opacity(0.6), radius: 6)
+                    .transition(.scale.combined(with: .opacity))
             case .busy: ProgressView().controlSize(.small)
-            default: trailing()
+            case .action: trailing()
             }
         }
         .padding(12)
-        .frame(minHeight: 64)
+        .glass()
     }
 
     private func toggleRow(_ symbol: String, _ title: String, _ detail: String, _ on: Binding<Bool>) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
-                .font(.system(size: 18))
-                .foregroundStyle(.secondary)
-                .frame(width: 22)
+                .font(.system(size: 15))
+                .foregroundStyle(.white.opacity(0.85))
+                .frame(width: 34, height: 34)
+                .glass(radius: 10)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(detail).font(.callout).foregroundStyle(.secondary)
+                Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
+                Text(detail).font(.system(size: 12)).foregroundStyle(.white.opacity(0.6))
             }
             Spacer()
-            Toggle(title, isOn: on).labelsHidden().toggleStyle(.switch)
+            Toggle(title, isOn: on).labelsHidden().toggleStyle(.switch).tint(Theme.teal)
         }
         .padding(12)
-        .frame(minHeight: 60)
+        .glass()
     }
 }
