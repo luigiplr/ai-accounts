@@ -49,13 +49,10 @@ struct PermissionHero: View {
                 .blur(radius: 20)
             HeroStack(icons: SampleIcons.plain.reversed(), size: 150, alternate: SampleIcons.work.reversed(), showAlternate: showBadge)
             if allowed {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 34))
-                    .symbolRenderingMode(.palette)
-                    .foregroundStyle(.white, Theme.teal)
-                    .shadow(color: Theme.teal.opacity(0.7), radius: 10)
-                    .offset(x: -95, y: -85)
-                    .transition(.scale.combined(with: .opacity))
+                // On the front card's top corner, like a seal on it.
+                CheckSeal()
+                    .offset(x: 62, y: -60)
+                    .transition(.identity)
             }
         }
         .frame(width: 340, height: 340)
@@ -127,5 +124,51 @@ private struct MockSwitch: View {
                     .shadow(color: .black.opacity(0.2), radius: 1, y: 1)
             }
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: on)
+    }
+}
+
+/// A teal seal with a white rim: springs in with a slight turn, draws its check,
+/// and sends one soft ring outwards. Reduced motion shows it settled.
+private struct CheckSeal: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+    @State private var drawn: CGFloat = 0
+    @State private var ring = false
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .strokeBorder(Theme.teal.opacity(ring ? 0 : 0.6), lineWidth: 2)
+                .frame(width: 46, height: 46)
+                .scaleEffect(ring ? 1.9 : 1)
+            Circle()
+                .fill(LinearGradient(colors: [Theme.teal.opacity(0.95), Theme.teal], startPoint: .top, endPoint: .bottom))
+                .overlay(Circle().strokeBorder(.white, lineWidth: 3))
+                .frame(width: 46, height: 46)
+                .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+            CheckShape()
+                .trim(from: 0, to: drawn)
+                .stroke(.white, style: StrokeStyle(lineWidth: 3.6, lineCap: .round, lineJoin: .round))
+                .frame(width: 18, height: 14)
+        }
+        .scaleEffect(shown ? 1 : 0.3)
+        .rotationEffect(.degrees(shown ? 0 : -25))
+        .opacity(shown ? 1 : 0)
+        .onAppear {
+            if reduceMotion { shown = true; drawn = 1; return }
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.55)) { shown = true }
+            withAnimation(.easeOut(duration: 0.28).delay(0.16)) { drawn = 1 }
+            withAnimation(.easeOut(duration: 0.8).delay(0.2)) { ring = true }
+        }
+    }
+}
+
+private struct CheckShape: Shape {
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.midY + r.height * 0.05))
+        p.addLine(to: CGPoint(x: r.minX + r.width * 0.36, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX, y: r.minY))
+        return p
     }
 }
