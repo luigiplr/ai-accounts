@@ -10,15 +10,43 @@ import AppKit
 enum Router {
     static let schemes = Provider.all.flatMap { $0.linkSchemes }
 
-    /// Makes this app the handler for the providers' link schemes. Not for a demo
-    /// in a throwaway home folder, which would take them from the real app.
+    /// True when links for `provider` need routing: it has more than one account.
+    /// With one, macOS sends them straight to the app, as it would without us.
+    static func routes(_ provider: Provider) -> Bool {
+        let launchers = (try? FileManager.default.contentsOfDirectory(at: Paths.folder(provider), includingPropertiesForKeys: nil)) ?? []
+        return launchers.filter { $0.pathExtension == "app" }.count > 1
+    }
+
+    /// Takes each provider's link schemes while it has more than one account, and
+    /// gives them back to the provider's own app when it doesn't. Not for a demo in
+    /// a throwaway home folder, which would change the real handlers.
     static func claim() {
         guard !Paths.isThrowawayHome else { return }
         let me = Bundle.main.bundleURL.standardizedFileURL
-        for scheme in schemes {
-            guard let probe = URL(string: "\(scheme)://"),
-                  NSWorkspace.shared.urlForApplication(toOpen: probe)?.standardizedFileURL != me else { continue }
-            NSWorkspace.shared.setDefaultApplication(at: me, toOpenURLsWithScheme: scheme) { _ in }
+        for provider in Provider.all where !provider.linkSchemes.isEmpty {
+            let owner: URL? = routes(provider) ? me : provider.app?.standardizedFileURL
+            guard let owner else { continue }
+            for scheme in provider.linkSchemes {
+                guard let probe = URL(string: "\(scheme)://") else { continue }
+                let current = NSWorkspace.shared.urlForApplication(toOpen: probe)?.standardizedFileURL
+                // Only hand back what we hold: a link another app owns is left to it.
+                if owner == me ? current != me : current == me {
+                    NSWorkspace.shared.setDefaultApplication(at: owner, toOpenURLsWithScheme: scheme) { _ in }
+                }
+            }
+        }
+    }
+
+    /// Gives every scheme back to its provider's app (uninstall).
+    static func release() {
+        let me = Bundle.main.bundleURL.standardizedFileURL
+        for provider in Provider.all {
+            guard let app = provider.app else { continue }
+            for scheme in provider.linkSchemes {
+                guard let probe = URL(string: "\(scheme)://"),
+                      NSWorkspace.shared.urlForApplication(toOpen: probe)?.standardizedFileURL == me else { continue }
+                NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: scheme) { _ in }
+            }
         }
     }
 
@@ -62,11 +90,11 @@ enum Router {
         NSWorkspace.shared.open([url], withApplicationAt: bundle, configuration: config)
     }
 
-    /// The JavaScript a launcher runs after Claude starts, to take the links back.
+    /// The JavaScript a launcher runs after its app starts, to take that app's links back.
     /// It does nothing when this app isn't installed.
-    static var reclaimScript: String {
+    static func reclaimScript(_ provider: Provider) -> String {
         let id = Bundle.main.bundleIdentifier ?? "io.github.luigiplr.ai-accounts"
-        let schemes = Router.schemes.map { "\"\($0)\"" }.joined(separator: ",")
+        let schemes = provider.linkSchemes.map { "\"\($0)\"" }.joined(separator: ",")
         return #"ObjC.import("AppKit");ObjC.import("CoreServices");if($.NSWorkspace.sharedWorkspace.URLForApplicationWithBundleIdentifier("\#(id)").js){[\#(schemes)].forEach(function(s){$.LSSetDefaultHandlerForURLScheme($(s),$("\#(id)"))})}"#
     }
 }
