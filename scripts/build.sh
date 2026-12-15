@@ -3,7 +3,9 @@
 # Needs only Apple's Command Line Tools: xcode-select --install
 # The release workflow signs it with a Developer ID and notarizes it (README, Releasing).
 set -eu
-cd "$(dirname "$0")/.."
+# The physical path: the App Intents tool matches source files by path, and trips
+# over a symlinked one, like a worktree under /var/folders (really /private/var).
+cd "$(dirname "$0")/.." && cd "$(pwd -P)"
 version=$(cat VERSION)
 name="AI Accounts"
 app="build/$name.app"
