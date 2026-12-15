@@ -69,6 +69,7 @@ struct MainView: View {
             .padding(.trailing, 18)
         }
         .sheet(isPresented: $adding) { LogoSheet(account: nil) }
+        .onReceive(NotificationCenter.default.publisher(for: .addAccount)) { _ in adding = true }
         .sheet(item: $editing) { LogoSheet(account: $0) }
         .onAppear {
             if let name = UserDefaults.standard.string(forKey: "ScreenshotEditLogo") {
@@ -283,6 +284,7 @@ struct AccountRow: View {
                 if !account.isPersonal {
                     Button("Change Logo…", action: editLogo)
                 }
+                OpenAtLoginToggle(account: account)
                 Button("Show Data in Finder") { model.showData(account) }
                 if running {
                     Button("Quit") { model.quit(account) }
