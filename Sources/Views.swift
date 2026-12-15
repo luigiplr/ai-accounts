@@ -16,7 +16,7 @@ struct ContentView: View {
                     .transition(.opacity)
             }
         }
-        .frame(width: 860, height: 600)
+        .frame(minWidth: 860, idealWidth: 960, maxWidth: .infinity, minHeight: 600, idealHeight: 740, maxHeight: .infinity)
         .environment(\.colorScheme, .dark)
         .alert("Something went wrong", isPresented: .init(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK") { model.error = nil }
@@ -149,17 +149,20 @@ struct MainView: View {
                             }
                         }
                     }
-                    .padding(.vertical, 2)
-                    .padding(.bottom, scrolls ? 14 : 0)
+                    .padding(.top, 2)
+                    // Room under the last row, so the fade below only covers rows
+                    // when the list runs on past the window.
+                    .padding(.bottom, 22)
                 }
                 .scrollIndicators(.never)
-                .frame(maxHeight: 250)
-                .fixedSize(horizontal: false, vertical: true)
-                // More than fits: fade the last row out, so it's clear the list goes on.
+                .scrollBounceBehavior(.basedOnSize)
+                // The list takes whatever height the window gives it.
+                .frame(maxHeight: .infinity, alignment: .top)
+                .layoutPriority(1)
                 .mask {
                     VStack(spacing: 0) {
                         Rectangle()
-                        LinearGradient(colors: [.black, .black.opacity(scrolls ? 0 : 1)], startPoint: .top, endPoint: .bottom)
+                        LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
                             .frame(height: 22)
                     }
                 }
@@ -184,7 +187,6 @@ struct MainView: View {
     }
 
     /// True when the rows don't all fit.
-    private var scrolls: Bool { model.accounts.count + (sections.count > 1 ? sections.count : 0) > 3 }
 
     private var dockSettings: some View {
         // For scripts/screenshots.sh, without touching the real Dock:
