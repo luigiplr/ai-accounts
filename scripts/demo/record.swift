@@ -19,7 +19,7 @@ Task {
         var window: SCWindow?
         for _ in 0..<20 {
             let content = try await SCShareableContent.excludingDesktopWindows(true, onScreenWindowsOnly: true)
-            let mine = content.windows.filter { $0.owningApplication?.processID == pid && $0.windowLayer == 0 && $0.frame.height > 100 }
+            let mine = content.windows.filter { $0.owningApplication?.processID == pid && (smallest || $0.windowLayer == 0) && $0.frame.height > 100 }
             window = smallest ? mine.min { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height } : mine.first
             if window != nil { break }
             try await Task.sleep(for: .milliseconds(250))

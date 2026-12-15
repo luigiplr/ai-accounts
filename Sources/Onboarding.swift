@@ -187,7 +187,7 @@ struct OnboardingView: View {
         case 0: "Get Started"
         case 1: appManagement == .blocked ? "Open Settings" : appManagement == .checking ? "Checking…" : "Continue"
         case 2: "Continue"
-        default: model.accounts.count > 1 ? "Start Using It" : "Skip for Now"
+        default: model.accounts.count > 1 ? "Done" : "Skip for Now"
         }
     }
 
@@ -223,10 +223,17 @@ struct OnboardingView: View {
     // MARK: Pieces
 
     private func title(_ s: String) -> some View {
-        Text(s)
-            .font(.system(size: 30, weight: .semibold))
-            .foregroundStyle(.white)
-            .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 10) {
+            Text(page == pages - 1 ? "Last step" : "Step \(page + 1) of \(pages)")
+                .font(.system(size: 11.5, weight: .semibold))
+                .textCase(.uppercase)
+                .tracking(0.8)
+                .foregroundStyle(page == pages - 1 ? Theme.teal : .white.opacity(0.5))
+            Text(s)
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(.white)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func subtitle(_ s: String) -> some View {

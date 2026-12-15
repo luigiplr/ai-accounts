@@ -88,7 +88,8 @@ private struct StackPreview: View {
     let icons: [NSImage]
     let names: [String]
     let on: Bool
-    @State private var fanned = false
+    // `-ScreenshotFan YES` holds the stack open (scripts/screenshots.sh).
+    @State private var fanned = UserDefaults.standard.bool(forKey: "ScreenshotFan")
     @State private var hovering = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let tile: CGFloat = 22
@@ -124,7 +125,7 @@ private struct StackPreview: View {
 
     private var stack: some View {
         let shown = Array(icons.prefix(3))
-        // Fanned, the items rise in an arc that bends left, each with its name
+        // Fanned, the items rise in an arc that bends gently right, each with its name
         // beside it, and "Open in Finder" on top, like the real stack.
         let count = shown.count + 1
         return ZStack(alignment: .bottom) {
@@ -177,9 +178,11 @@ private struct StackPreview: View {
                     .opacity(fanned && !label.isEmpty ? 1 : 0)
                     .scaleEffect(fanned ? 1 : 0.6, anchor: .trailing)
             }
+            // Like the Dock's own fan: a gentle curve to the right as it rises,
+            // each item turned a little clockwise.
             .scaleEffect(fanned ? 0.8 : 1, anchor: .bottomTrailing)
-            .rotationEffect(.degrees(fanned ? -Double(n) * 2.5 : 0), anchor: .bottomTrailing)
-            .offset(x: fanned ? -n * n * 1.3 : 0, y: fanned ? -n * (tile * 0.8 + 3) : 0)
+            .rotationEffect(.degrees(fanned ? Double(n) * 1.6 : 0), anchor: .bottomTrailing)
+            .offset(x: fanned ? n * n * 0.7 : 0, y: fanned ? -n * (tile * 0.8 + 3) : 0)
             .animation(.spring(response: 0.42, dampingFraction: 0.72).delay(fanned ? Double(level) * 0.03 : 0), value: fanned)
     }
 

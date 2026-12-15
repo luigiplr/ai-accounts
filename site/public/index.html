@@ -50,8 +50,6 @@
           "acceptedAnswer": { "@type": "Answer", "text": "No. The Claude in Applications is never changed. Each extra account runs from its own APFS clone of it, which takes almost no disk space and picks up Claude's updates." } },
         { "@type": "Question", "name": "Where are each account's chats and settings kept?",
           "acceptedAnswer": { "@type": "Answer", "text": "Each extra account has its own folder, ~/Library/Application Support/Claude-<name>. The Personal account keeps Claude's usual folder, so an existing sign-in carries over." } },
-        { "@type": "Question", "name": "Why does it ask for App Management?",
-          "acceptedAnswer": { "@type": "Answer", "text": "So it can put each account's logo on that account's copy of Claude, which makes the logo show in the Dock while the account is open. Everything else works without it." } },
         { "@type": "Question", "name": "Is it free?",
           "acceptedAnswer": { "@type": "Answer", "text": "Yes. It's free and open source under the MIT licence." } },
         { "@type": "Question", "name": "Is it made by Anthropic?",
@@ -139,51 +137,14 @@
   .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 18px; background: var(--card); overflow: hidden; }
   .cell { padding: 28px 30px 30px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .cell:nth-child(2n) { border-right: 0; }
-  .cell:nth-last-child(-n + 2) { border-bottom: 0; }
-  .demo { height: 210px; display: grid; place-items: center; margin-bottom: 22px; border-radius: 14px; background: linear-gradient(180deg, #f6f4f8, #fbfaf8); position: relative; overflow: hidden; }
+  .cell.wide { border-bottom: 0; }
+  .demo { height: 290px; padding: 24px; display: grid; place-items: center; margin-bottom: 22px; border-radius: 14px; background: linear-gradient(180deg, #f6f4f8, #fbfaf8); position: relative; overflow: hidden; }
   .cell h3 { display: inline; font-size: 16px; font-weight: 650; margin: 0; }
   .cell p { display: inline; color: var(--muted); margin: 0; font-size: 15.5px; }
 
-  /* Fragment: logo picker */
-  .picker { width: 300px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: 0 10px 30px rgba(23, 20, 31, 0.06); }
-  .field { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 13.5px; }
-  .field .caret { width: 1.5px; height: 15px; background: var(--indigo); animation: blink 1s steps(1) infinite; margin-left: -6px; }
-  @keyframes blink { 50% { opacity: 0; } }
-  .tiles { display: flex; gap: 7px; margin-top: 11px; }
-  .tile { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 650; font-size: 14px; border: 1px solid rgba(23, 20, 31, 0.06); outline: 2px solid transparent; outline-offset: 2px; animation: choose 4s infinite; }
-  .tile img { width: 100%; height: 100%; border-radius: 9px; }
-  /* The selection ring steps from tile to tile. */
-  .tile:nth-child(2) { animation-delay: -3.2s; } .tile:nth-child(3) { animation-delay: -2.4s; } .tile:nth-child(4) { animation-delay: -1.6s; } .tile:nth-child(5) { animation-delay: -.8s; }
-  @keyframes choose { 0%, 18% { outline-color: var(--ink); transform: scale(1.06); } 20%, 100% { outline-color: transparent; transform: none; } }
-
-  /* Fragment: link picker */
-  .links { width: 290px; background: linear-gradient(140deg, #3d3a85, #2a1d4d 65%); border-radius: 14px; padding: 14px; color: #fff; box-shadow: 0 14px 34px rgba(42, 29, 77, 0.3); }
-  .links strong { font-size: 14px; }
-  .lrow { display: flex; align-items: center; gap: 10px; margin-top: 7px; padding: 7px 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 13px; font-weight: 600; animation: hl 3.3s infinite; }
-  .lrow img { width: 26px; height: 26px; }
-  .lrow small { margin-left: auto; font-size: 11px; color: rgba(255, 255, 255, 0.45); font-weight: 500; }
-  .lrow:nth-of-type(2) { animation-delay: -2.2s; } .lrow:nth-of-type(3) { animation-delay: -1.1s; }
-  @keyframes hl { 0%, 30% { background: rgba(255, 255, 255, 0.2); } 34%, 100% { background: rgba(255, 255, 255, 0.07); } }
-
-  /* Fragment: Dock */
-  .dock { display: flex; align-items: flex-end; gap: 10px; padding: 10px 12px 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.75); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(23, 20, 31, 0.08); }
-  .dock .app { width: 46px; height: 46px; position: relative; transition: transform .2s; animation: hop 3s ease-in-out infinite; }
-  .dock .app img { width: 100%; height: 100%; }
-  .dock .app::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--ink); opacity: .55; }
-  .dock .other { width: 46px; height: 46px; border-radius: 11px; background: #e9e6ee; animation: none; }
-  .dock .other::after { display: none; }
-  .dock .app:nth-child(3) { animation-delay: .25s; } .dock .app:nth-child(4) { animation-delay: .5s; }
-  @keyframes hop { 0%, 70%, 100% { transform: none; } 78% { transform: translateY(-12px); } 86% { transform: none; } 92% { transform: translateY(-4px); } }
-
-  /* Fragment: permission */
-  .perm { width: 310px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(23, 20, 31, 0.06); overflow: hidden; }
-  .perm .crumb { padding: 9px 14px; font-size: 11.5px; color: var(--muted); border-bottom: 1px solid var(--line); }
-  .perm .prow { display: flex; align-items: center; gap: 10px; padding: 11px 14px; font-size: 13.5px; font-weight: 550; }
-  .perm .prow img { width: 26px; height: 26px; }
-  .switch { margin-left: auto; width: 36px; height: 21px; border-radius: 999px; background: #dcd8e2; position: relative; animation: sw 3s infinite; }
-  .switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .2); animation: knob 3s infinite; }
-  @keyframes sw { 0%, 40% { background: #dcd8e2; } 50%, 100% { background: var(--teal); } }
-  @keyframes knob { 0%, 40% { transform: none; } 50%, 100% { transform: translateX(15px); } }
+  .demo .shot { width: auto; max-width: 100%; max-height: 100%; border-radius: 12px; box-shadow: 0 18px 40px -12px rgba(42, 29, 77, 0.45), 0 0 0 1px rgba(23, 20, 31, 0.06); transition: transform .35s ease; }
+  .cell:hover .demo .shot { transform: scale(1.025); }
+  .cell.wide { grid-column: 1 / -1; border-right: 0; }
 
   /* FAQ */
   .faq { padding: 24px 0 96px; }
@@ -217,11 +178,10 @@
   @media (max-width: 760px) {
     .grid { grid-template-columns: 1fr; }
     .cell { border-right: 0; }
-    .cell:nth-last-child(2) { border-bottom: 1px solid var(--line); }
     .hero { padding-top: 32px; }
     .stage { margin-top: 40px; padding-bottom: 48px; }
     .actions .btn { width: 100%; }
-    .picker, .links, .perm { transform: scale(.92); }
+    .demo { height: auto; min-height: 200px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -277,55 +237,19 @@
   <section class="features" aria-label="Features">
     <div class="wrap grid">
       <div class="cell">
-        <div class="demo" aria-hidden="true">
-          <div class="picker">
-            <div class="field">Fieldwork<span class="caret"></span></div>
-            <div class="tiles">
-              <span class="tile"><img src="/logo-fieldwork.png" alt=""></span>
-              <span class="tile" style="background:#5b6bdb">F</span>
-              <span class="tile" style="background:#339e8c">F</span>
-              <span class="tile" style="background:#d9784f">F</span>
-              <span class="tile" style="background:#28293a">F</span>
-            </div>
-          </div>
-        </div>
+        <div class="demo"><img class="shot" src="/card-logos.png" width="362" height="239" loading="lazy" alt="The New account sheet: the name Fieldwork, its website, and logo choices, with a preview of the Claude icon wearing the Fieldwork logo."></div>
         <h3>Logos, found for you.</h3>
         <p>Type a company's name and pick its logo from the site, or use initials.</p>
       </div>
       <div class="cell">
-        <div class="demo" aria-hidden="true">
-          <div class="links">
-            <strong>Open link in…</strong>
-            <div class="lrow"><img src="/icon-northwind.png" alt="">Northwind<small>⌘1</small></div>
-            <div class="lrow"><img src="/icon-lumen.png" alt="">Lumen Studio<small>⌘2</small></div>
-            <div class="lrow"><img src="/icon-personal.png" alt="">Personal<small>⌘3</small></div>
-          </div>
-        </div>
+        <div class="demo"><img class="shot" src="/card-links.png" width="380" height="250" loading="lazy" alt="The Open link in… picker listing three accounts, each with its badged Claude icon."></div>
         <h3>Sign-ins land in the right account.</h3>
-        <p>With several open, it asks which one a sign-in is for.</p>
+        <p>With several open, a small picker asks which one a sign-in is for.</p>
       </div>
-      <div class="cell">
-        <div class="demo" aria-hidden="true">
-          <div class="dock">
-            <span class="app other"></span>
-            <span class="app"><img src="/icon-personal.png" alt=""></span>
-            <span class="app"><img src="/icon-northwind.png" alt=""></span>
-            <span class="app"><img src="/icon-lumen.png" alt=""></span>
-            <span class="app other"></span>
-          </div>
-        </div>
-        <h3>A badge on every icon.</h3>
-        <p>Tell your accounts apart in the Dock, even while they're open.</p>
-      </div>
-      <div class="cell">
-        <div class="demo" aria-hidden="true">
-          <div class="perm">
-            <div class="crumb">Privacy &amp; Security › App Management</div>
-            <div class="prow"><img src="/icon.png" alt="">Accounts for Claude Desktop<span class="switch"></span></div>
-          </div>
-        </div>
-        <h3>One permission.</h3>
-        <p>Setup shows you where it is. Claude itself is never changed.</p>
+      <div class="cell wide">
+        <div class="demo"><img class="shot" src="/card-dock.png" width="472" height="175" loading="lazy" alt="The Dock options: account icons pinned in the Dock, and a stack by Downloads fanned out with each account's name."></div>
+        <h3>Your Dock, your way.</h3>
+        <p>Pin every account, or keep them in a stack by Downloads that fans out like any other.</p>
       </div>
     </div>
   </section>
@@ -344,10 +268,6 @@
       <details>
         <summary>Where are each account's chats and settings kept?</summary>
         <p>In a folder of its own, <code>~/Library/Application Support/Claude-&lt;name&gt;</code>. Personal keeps Claude's usual folder, so you stay signed in.</p>
-      </details>
-      <details>
-        <summary>Why does it ask for App Management?</summary>
-        <p>So the logo can show on an account's Dock icon while it's open. Everything else works without it.</p>
       </details>
       <details>
         <summary>Is it free?</summary>

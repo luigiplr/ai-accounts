@@ -26,15 +26,7 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             model.load()
         }
-        .sheet(item: .init(get: { model.pendingLink.map(PendingLink.init) }, set: { if $0 == nil { model.pendingLink = nil } })) {
-            LinkPicker(url: $0.url)
-        }
     }
-}
-
-private struct PendingLink: Identifiable {
-    let url: URL
-    var id: String { url.absoluteString }
 }
 
 struct MainView: View {
@@ -54,6 +46,14 @@ struct MainView: View {
                 .padding(.trailing, 36)
                 .padding(.top, 44)
                 .padding(.bottom, 28)
+        }
+        .overlay(alignment: .topTrailing) {
+            // The launchers work without this window, so closing it is "done".
+            Button("Done") { NSApp.keyWindow?.performClose(nil) }
+                .buttonStyle(PillButtonStyle())
+                .keyboardShortcut("w", modifiers: .command)
+                .padding(.top, 14)
+                .padding(.trailing, 18)
         }
         .sheet(isPresented: $adding) { LogoSheet(account: nil) }
         .sheet(item: $editing) { LogoSheet(account: $0) }

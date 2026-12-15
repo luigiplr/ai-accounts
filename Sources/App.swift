@@ -3,25 +3,13 @@ import SwiftUI
 @main
 struct AccountsForClaudeApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
-    @StateObject private var model = Model()
     @AppStorage("onboarded") private var onboarded = false
 
     var body: some Scene {
         Window("Accounts for Claude Desktop", id: "main") {
-            ContentView()
-                .environmentObject(model)
-                .onOpenURL { url in
-                    if url.scheme == Launcher.scheme {
-                        // A launcher handing over an account whose copy needs preparing.
-                        let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                            .queryItems?.first { $0.name == "account" }?.value
-                        if let name { model.open(named: name) }
-                    } else if Router.schemes.contains(url.scheme ?? "") {
-                        model.route(url)
-                    }
-                }
+            ContentView().environmentObject(delegate.model)
         }
-        .handlesExternalEvents(matching: ["*"])
+        .defaultPosition(.center)
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .commands {
@@ -37,6 +25,75 @@ struct AccountsForClaudeApp: App {
     }
 }
 
+/// Handles links. A link (a Claude sign-in, or a launcher handing over an
+/// account) never brings up the main window: a sign-in gets only the small
+/// picker, a hand-over nothing at all. When the app was started just for a
+/// link, it quits once the link is dealt with.
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    let model = Model()
+    private var launching = true
+    private var linkOnly = false
+    private var busy = 0
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        // Links that start the app arrive around now; give them a moment.
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            launching = false
+            if linkOnly { hideMainWindows() }
+        }
+        NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] note in
+            MainActor.assumeIsolated {
+                guard let self, self.linkOnly, let window = note.object as? NSWindow, !(window is NSPanel) else { return }
+                window.orderOut(nil)
+            }
+        }
+        // `-ScreenshotLink <url>` shows the picker for a link and sends it nowhere
+        // (scripts/screenshots.sh).
+        if let link = UserDefaults.standard.string(forKey: "ScreenshotLink").flatMap(URL.init(string:)) {
+            linkOnly = true
+            hideMainWindows()
+            Task { _ = await LinkPanel.ask(link, model: model) }
+        }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        if launching { linkOnly = true; hideMainWindows() }
+        for url in urls {
+            if url.scheme == Launcher.scheme {
+                // A launcher handing over an account whose copy needs preparing.
+                let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                    .queryItems?.first { $0.name == "account" }?.value
+                if let name { track { await self.model.openAndWait(named: name) } }
+            } else if Router.schemes.contains(url.scheme ?? "") {
+                track { await self.model.route(url) }
+            }
+        }
+    }
+
+    /// Clicking the app again shows its window, even after a link-only start.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        linkOnly = false
+        for window in NSApp.windows where !(window is NSPanel) && window.canBecomeMain {
+            window.makeKeyAndOrderFront(nil)
+        }
+        return true
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { !linkOnly }
+
+    private func hideMainWindows() {
+        for window in NSApp.windows where !(window is NSPanel) { window.orderOut(nil) }
+    }
+
+    /// Runs a link's work, and quits afterwards if the app started only for links.
+    private func track(_ work: @escaping @MainActor () async -> Void) {
+        busy += 1
+        Task {
+            await work()
+            busy -= 1
+            if linkOnly, busy == 0 { NSApp.terminate(nil) }
+        }
+    }
 }

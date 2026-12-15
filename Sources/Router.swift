@@ -23,7 +23,6 @@ enum Router {
     /// Where a link can go: open accounts first, most recently opened first.
     @MainActor
     static func targets(in model: Model) -> [Account] {
-        model.refreshRunning()
         let open = model.accounts
             .filter(model.isRunning)
             .sorted { (model.running[$0.dataKey]?.launchDate ?? .distantPast) > (model.running[$1.dataKey]?.launchDate ?? .distantPast) }
@@ -32,22 +31,21 @@ enum Router {
 
     /// Hands `url` to `account`, starting it first if it's closed.
     @MainActor
-    static func send(_ url: URL, to account: Account, model: Model) {
+    static func send(_ url: URL, to account: Account, model: Model) async {
+        model.refreshRunning()
         if let app = model.running[account.dataKey], let bundle = app.bundleURL {
             deliver(url, to: bundle)
             return
         }
-        model.open(account)
+        await model.openAndWait(account)
         // Wait for it to start, then deliver.
-        Task { @MainActor in
-            for _ in 0..<40 {
-                try? await Task.sleep(for: .milliseconds(500))
-                model.refreshRunning()
-                if let app = model.running[account.dataKey], let bundle = app.bundleURL {
-                    try? await Task.sleep(for: .seconds(1)) // let Claude finish starting
-                    deliver(url, to: bundle)
-                    return
-                }
+        for _ in 0..<40 {
+            try? await Task.sleep(for: .milliseconds(500))
+            model.refreshRunning()
+            if let app = model.running[account.dataKey], let bundle = app.bundleURL {
+                try? await Task.sleep(for: .seconds(1)) // let Claude finish starting
+                deliver(url, to: bundle)
+                return
             }
         }
     }
