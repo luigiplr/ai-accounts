@@ -1,40 +1,39 @@
 # AI Accounts
 
-> A free, open source Mac app (MIT) that runs several Claude Desktop accounts at the same time. Each account gets its own copy of Claude Desktop, its own sign-in and data, and an icon with the company's logo as a badge. Not made by or affiliated with Anthropic.
+> A free, open source Mac app (MIT) that runs several accounts of Claude, ChatGPT and Kimi at the same time, such as a personal account and a work account. Each account gets its own copy of the app, its own sign-in and data, and an icon with the company's logo as a badge. Not made by or affiliated with Anthropic, OpenAI or Moonshot AI.
 
 - Site: https://aiaccounts.app/
 - Source: https://github.com/luigiplr/ai-accounts
-- Download: https://github.com/luigiplr/ai-accounts/releases/latest
-- Needs: macOS 14 or later, and Claude Desktop (https://claude.ai/download) in /Applications
+- Download: https://aiaccounts.app/download (the latest signed, notarized release)
+- Needs: macOS 14 or later, and the apps it runs, installed in /Applications:
+  - Claude Desktop: https://claude.ai/download
+  - ChatGPT (OpenAI's current Mac app, bundle id com.openai.codex): https://chatgpt.com/download
+  - Kimi: https://www.kimi.com/en/products/download
 
 ## Facts
 
-- Each extra account keeps its data in ~/Library/Application Support/Claude-<name>. The "Personal" account uses Claude's usual folder, so an existing sign-in carries over.
-- Each extra account runs from an APFS clone of Claude.app in ~/Applications/AI Accounts/.instances. The Claude in /Applications is never changed.
-- Launchers for every account live in ~/Applications/AI Accounts and work without the app open.
-- claude:// sign-in links go to the open account, or the app asks which one when several are open.
-- The only permission is App Management (System Settings > Privacy & Security), used to badge each account's copy of Claude. Everything else works without it.
+- Supported apps: Claude, ChatGPT and Kimi. Each is used only if it's installed.
+- Each extra account keeps its data in a folder of its own beside the app's usual one in ~/Library/Application Support (for example Claude-<name>, Codex-<name>, kimi-desktop-<name>). The "Personal" account uses the app's usual folder, so an existing sign-in carries over.
+- Each extra account runs from an APFS clone of the app in ~/Applications/AI Accounts/.instances. The app in /Applications is never changed.
+- Launchers live in ~/Applications/AI Accounts/<App>, one folder and one optional Dock stack per app. They work without AI Accounts open.
+- Sign-in links (claude://, codex://, kimi://) go to the open account, or the app asks which account when several are open.
+- ChatGPT accounts finish sign-in on one fixed local port, so sign in to them one after another, not at the same moment.
+- The only permission is App Management (System Settings > Privacy & Security), used to put each account's logo on its copy of the app. Everything else works without it.
+- It updates itself from its GitHub releases, which are signed with a Developer ID and notarized by Apple.
 
 ## Setting it up for someone (for AI agents)
 
-1. Check Claude Desktop is installed: `ls /Applications/Claude.app`. If it isn't, ask the person to install it from https://claude.ai/download first.
-2. Install the app from the latest release:
+1. Check which apps are installed: `ls -d /Applications/Claude.app /Applications/ChatGPT.app /Applications/Kimi.app`. Ask the person to install any they want from the links above.
+2. Install AI Accounts from the latest release:
    ```sh
    cd "$(mktemp -d)"
-   curl -fsSLO https://github.com/luigiplr/ai-accounts/releases/latest/download/ai-accounts-mac.zip
+   curl -fsSL -o ai-accounts-mac.zip https://github.com/luigiplr/ai-accounts/releases/latest/download/ai-accounts-mac.zip
    ditto -x -k ai-accounts-mac.zip .
    mv "AI Accounts.app" /Applications/
    open "/Applications/AI Accounts.app"
    ```
-   If there is no release yet, build it from source instead (needs Apple's Command Line Tools, `xcode-select --install`):
-   ```sh
-   git clone https://github.com/luigiplr/ai-accounts
-   cd ai-accounts && sh scripts/build.sh
-   mv "build/AI Accounts.app" /Applications/
-   open "/Applications/AI Accounts.app"
-   ```
-3. The app opens a short setup: it checks for Claude Desktop, asks for App Management, and offers to add the accounts to the Dock. Tell the person to follow it.
-4. Ask which accounts they want besides Personal (for example "Work" or a company name) and each company's website. In the app they click Add Account, type the name, and pick the logo it finds on that website.
-5. Tell them to click Open on each account and sign in. Signing in through a browser works with several accounts open; the app routes the link back to the right one.
+3. The app opens a short setup: it checks which apps are installed, asks for App Management, and offers to add the accounts to the Dock. Tell the person to follow it.
+4. Ask which accounts they want besides Personal (for example "Work" or a company name), in which apps, and each company's website. In the app they click Add Account, pick the app or apps, type the name, and pick the logo it finds on that website.
+5. Tell them to click Open on each account and sign in.
 
-Don't edit files inside Claude.app or the clones, and don't delete a Claude-<name> folder unless asked: it holds that account's chats and sign-in.
+Don't edit files inside the apps or their clones, and don't delete an account's data folder unless asked: it holds that account's chats and sign-in.

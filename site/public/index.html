@@ -3,94 +3,142 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>aiaccounts.app: your personal and work AI accounts on one Mac</title>
-<meta name="description" content="Run your personal and work AI accounts on the same Mac, each signed in and open at once. Works with Claude and Kimi. Free and open source.">
+<title>AI Accounts: run multiple Claude, ChatGPT and Kimi accounts on one Mac</title>
+<meta name="description" content="Use your personal and work Claude, ChatGPT and Kimi accounts side by side on one Mac, each with its own sign-in and Dock icon. Free and open source.">
 <link rel="canonical" href="https://aiaccounts.app/">
 <meta name="theme-color" content="#fbfaf8">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="aiaccounts.app">
-<meta property="og:title" content="aiaccounts.app">
-<meta property="og:description" content="Your personal and work AI accounts, all open on the same Mac. Free and open source.">
+<meta property="og:site_name" content="AI Accounts">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="AI Accounts: every AI account, side by side">
+<meta property="og:description" content="Your personal and work Claude, ChatGPT and Kimi accounts, open side by side on one Mac.">
 <meta property="og:url" content="https://aiaccounts.app/">
-<meta property="og:image" content="https://aiaccounts.app/og.png">
+<meta property="og:image" content="https://aiaccounts.app/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AI Accounts' window listing Claude and ChatGPT accounts, each with its company's logo on the app icon.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="aiaccounts.app">
-<meta name="twitter:description" content="Your personal and work AI accounts, all open on the same Mac. Free and open source.">
-<meta name="twitter:image" content="https://aiaccounts.app/og.png">
+<meta name="twitter:title" content="AI Accounts: every AI account, side by side">
+<meta name="twitter:description" content="Your personal and work Claude, ChatGPT and Kimi accounts, open side by side on one Mac.">
+<meta name="twitter:image" content="https://aiaccounts.app/og.jpg">
+<meta name="twitter:image:alt" content="AI Accounts' window listing Claude and ChatGPT accounts, each with its company's logo on the app icon.">
 <link rel="icon" type="image/png" href="/favicon.png">
 <link rel="apple-touch-icon" href="/icon-512.png">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable summary">
-<link rel="preload" as="image" href="/hero.png">
+<link rel="preload" as="image" href="/hero.jpg">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "SoftwareApplication",
+      "@id": "https://aiaccounts.app/#app",
       "name": "AI Accounts",
-      "description": "A Mac app that runs several accounts of your AI desktop apps at the same time, each with its own sign-in, data and badged icon. Works with Claude Desktop today.",
+      "alternateName": "aiaccounts.app",
+      "description": "A Mac app that runs several accounts of Claude, ChatGPT and Kimi side by side, each with its own sign-in, data and badged Dock icon.",
       "applicationCategory": "UtilitiesApplication",
+      "applicationSubCategory": "Account manager",
       "operatingSystem": "macOS 14 or later",
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "isAccessibleForFree": true,
       "license": "https://opensource.org/licenses/MIT",
       "url": "https://aiaccounts.app/",
       "downloadUrl": "https://aiaccounts.app/download",
+      "installUrl": "https://aiaccounts.app/download",
       "codeRepository": "https://github.com/luigiplr/ai-accounts",
-      "image": "https://aiaccounts.app/og.png",
-      "author": { "@type": "Person", "name": "Luigi Poole", "url": "https://github.com/luigiplr" }
+      "image": "https://aiaccounts.app/og.jpg",
+      "screenshot": "https://aiaccounts.app/hero.jpg",
+      "featureList": [
+        "Several Claude, ChatGPT and Kimi accounts open at once",
+        "A separate sign-in and data folder per account",
+        "The company's logo as a badge on each account's app icon",
+        "Sign-in links routed to the right account",
+        "Accounts pinned in the Dock or in a stack per app",
+        "Updates itself from signed, notarized releases"
+      ],
+      "author": {
+        "@id": "https://aiaccounts.app/#author"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://aiaccounts.app/#author",
+      "name": "Luigi Poole",
+      "url": "https://github.com/luigiplr"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://aiaccounts.app/#site",
+      "url": "https://aiaccounts.app/",
+      "name": "AI Accounts",
+      "publisher": {
+        "@id": "https://aiaccounts.app/#author"
+      }
     },
     {
       "@type": "FAQPage",
       "mainEntity": [
         {
-                "@type": "Question",
-                "name": "Can I use two AI accounts at the same time on a Mac?",
-                "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "Desktop AI apps like Claude sign in to one account at a time. AI Accounts gives each account its own copy of the app, so a personal account and a work account can both be signed in and open."
-                }
+          "@type": "Question",
+          "name": "Can I use two ChatGPT accounts at the same time on a Mac?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. AI Accounts gives each ChatGPT account its own copy of the ChatGPT app with its own sign-in, so a personal and a work account can both be open. Sign in to them one after another."
+          }
         },
         {
-                "@type": "Question",
-                "name": "Which apps does it work with?",
-                "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "Claude, ChatGPT and Kimi. An app is added only once its accounts can be kept truly separate."
-                }
+          "@type": "Question",
+          "name": "Can I use two Claude accounts at the same time on a Mac?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Claude Desktop signs in to one account at a time on its own; AI Accounts gives each account its own copy of Claude with its own sign-in, all open at once."
+          }
         },
         {
-                "@type": "Question",
-                "name": "Does it change the apps themselves?",
-                "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "No. Each extra account runs from its own APFS clone of the app, which takes almost no disk space and picks up the app's updates. The app in Applications is never changed."
-                }
+          "@type": "Question",
+          "name": "Which apps does it work with?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Claude, ChatGPT and Kimi, using their Mac apps. Each app has to be installed; more are added when their accounts can be kept truly separate."
+          }
         },
         {
-                "@type": "Question",
-                "name": "Where are each account's chats and settings kept?",
-                "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "Each extra account has a data folder of its own. Personal keeps the app's usual folder, so you stay signed in."
-                }
+          "@type": "Question",
+          "name": "Does it change the apps themselves?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Each extra account runs from its own APFS clone of the app, which takes almost no disk space and follows the app's updates. The app in Applications is never changed."
+          }
         },
         {
-                "@type": "Question",
-                "name": "Is it free?",
-                "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "Yes. It's free and open source under the MIT licence."
-                }
+          "@type": "Question",
+          "name": "Where are each account's chats and sign-ins kept?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Each extra account has a data folder of its own. Personal keeps the app's usual folder, so you stay signed in."
+          }
         },
         {
-                "@type": "Question",
-                "name": "Is it made by Anthropic or OpenAI?",
-                "acceptedAnswer": {
-                        "@type": "Answer",
-                        "text": "No. It's an independent project. Claude is a trademark of Anthropic, PBC; ChatGPT is a trademark of OpenAI."
-                }
+          "@type": "Question",
+          "name": "Is it free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. It's free and open source under the MIT licence."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it made by Anthropic, OpenAI or Moonshot AI?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It's an independent project. Claude is a trademark of Anthropic, PBC; ChatGPT of OpenAI; Kimi of Moonshot AI."
+          }
         }
       ]
     }
@@ -161,7 +209,7 @@
   .cloud span:nth-child(3) { left: 30%; top: 0; width: 40%; height: 45%; background: radial-gradient(closest-side, #ffb26b, rgba(255, 178, 107, 0)); animation: drift 12s ease-in-out infinite alternate; }
   .cloud span:nth-child(4) { right: 14%; bottom: 0; width: 34%; height: 46%; background: radial-gradient(closest-side, #57c9b0, rgba(87, 201, 176, 0)); animation: drift 15s ease-in-out infinite alternate-reverse; }
   @keyframes drift { to { transform: translate3d(3%, -4%, 0) scale(1.06); } }
-  .screen { position: relative; z-index: 1; width: min(940px, 100%); margin-inline: auto; border-radius: 16px; overflow: hidden; background: #2b2150; box-shadow: 0 50px 100px -20px rgba(42, 29, 77, 0.45), 0 0 0 1px rgba(23, 20, 31, 0.08); aspect-ratio: 1720 / 1144; }
+  .screen { position: relative; z-index: 1; width: min(940px, 100%); margin-inline: auto; border-radius: 16px; overflow: hidden; background: #2b2150; box-shadow: 0 50px 100px -20px rgba(42, 29, 77, 0.45), 0 0 0 1px rgba(23, 20, 31, 0.08); aspect-ratio: 1720 / 1264; }
   .screen img { width: 100%; height: 100%; object-fit: cover; }
 
   /* Entrance, once on load */
@@ -315,7 +363,7 @@
     <div class="wrap enter">
       <a class="tag" href="https://github.com/luigiplr/ai-accounts"><b>Open source</b> Free for Mac</a>
       <h1 id="title">Your personal and work AI accounts, on the same Mac</h1>
-      <p class="lede">AI apps sign in to one account at a time. This gives each account its own copy, open side by side, marked with your company's logo.</p>
+      <p class="lede">Claude, ChatGPT and Kimi sign in to one account at a time. AI Accounts gives each of your accounts its own copy of the app, signed in and open side by side, with the company's logo on its icon.</p>
       <div>
         <div class="actions">
           <a class="btn btn-dark" href="/download">
@@ -334,7 +382,7 @@
       <div class="cloud" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
       <div class="wrap">
         <div class="screen">
-          <img src="/hero.png" width="1720" height="1144" fetchpriority="high"
+          <img src="/hero.jpg" width="1720" height="1264" fetchpriority="high"
                alt="AI Accounts' main window: a stack of app icons wearing company badges, a list of accounts each with an Open button, and the Dock options switched on.">
         </div>
       </div>
@@ -406,19 +454,23 @@
     <div class="wrap">
       <h2 id="faq">Questions</h2>
       <details>
-        <summary>Can I use two AI accounts at the same time on a Mac?</summary>
-        <p>Desktop AI apps like Claude sign in to one account at a time. AI Accounts gives each account its own copy of the app, so a personal account and a work account can both be signed in and open.</p>
+        <summary>Can I use two ChatGPT accounts at the same time on a Mac?</summary>
+        <p>Yes. AI Accounts gives each ChatGPT account its own copy of the ChatGPT app with its own sign-in, so a personal and a work account can both be open. Sign in to them one after another.</p>
+      </details>
+      <details>
+        <summary>Can I use two Claude accounts at the same time on a Mac?</summary>
+        <p>Yes. Claude Desktop signs in to one account at a time on its own; AI Accounts gives each account its own copy of Claude with its own sign-in, all open at once.</p>
       </details>
       <details>
         <summary>Which apps does it work with?</summary>
-        <p>Claude, ChatGPT and Kimi. An app is added only once its accounts can be kept truly separate.</p>
+        <p>Claude, ChatGPT and Kimi, using their Mac apps. Each app has to be installed; more are added when their accounts can be kept truly separate.</p>
       </details>
       <details>
         <summary>Does it change the apps themselves?</summary>
-        <p>No. Each extra account runs from its own APFS clone of the app, which takes almost no disk space and picks up the app's updates. The app in Applications is never changed.</p>
+        <p>No. Each extra account runs from its own APFS clone of the app, which takes almost no disk space and follows the app's updates. The app in Applications is never changed.</p>
       </details>
       <details>
-        <summary>Where are each account's chats and settings kept?</summary>
+        <summary>Where are each account's chats and sign-ins kept?</summary>
         <p>Each extra account has a data folder of its own. Personal keeps the app's usual folder, so you stay signed in.</p>
       </details>
       <details>
@@ -426,8 +478,8 @@
         <p>Yes. It's free and open source under the MIT licence.</p>
       </details>
       <details>
-        <summary>Is it made by Anthropic or OpenAI?</summary>
-        <p>No. It's an independent project. Claude is a trademark of Anthropic, PBC; ChatGPT is a trademark of OpenAI.</p>
+        <summary>Is it made by Anthropic, OpenAI or Moonshot AI?</summary>
+        <p>No. It's an independent project. Claude is a trademark of Anthropic, PBC; ChatGPT of OpenAI; Kimi of Moonshot AI.</p>
       </details>
     </div>
   </section>
@@ -447,7 +499,7 @@
 <footer>
   <div class="wrap">
     <span>© 2026 <a href="https://github.com/luigiplr">Luigi Poole</a> · MIT licence</span>
-    <span>Not affiliated with Anthropic or OpenAI.</span>
+    <span>Not affiliated with Anthropic, OpenAI or Moonshot AI.</span>
   </div>
 </footer>
 

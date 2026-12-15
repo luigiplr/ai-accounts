@@ -16,7 +16,7 @@ struct ContentView: View {
                     .transition(.opacity)
             }
         }
-        .frame(width: 860, height: 540)
+        .frame(width: 860, height: 600)
         .environment(\.colorScheme, .dark)
         .alert("Something went wrong", isPresented: .init(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK") { model.error = nil }
@@ -153,7 +153,7 @@ struct MainView: View {
                     .padding(.bottom, scrolls ? 14 : 0)
                 }
                 .scrollIndicators(.never)
-                .frame(maxHeight: 190)
+                .frame(maxHeight: 250)
                 .fixedSize(horizontal: false, vertical: true)
                 // More than fits: fade the last row out, so it's clear the list goes on.
                 .mask {

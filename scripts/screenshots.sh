@@ -57,6 +57,9 @@ sleep 3.5
 "$DEMO/record" $pid 0 site/public/hero.png -
 kill $pid 2>/dev/null || true
 wait $pid 2>/dev/null || true
-swiftc -O -o "$DEMO/poster" scripts/demo/poster.swift
-"$DEMO/poster" site/public/hero.png "$DEMO/unused.png" site/public/og.png
-echo "site/public/hero.png, site/public/og.png"
+swiftc -O -o "$DEMO/og" scripts/demo/og.swift
+"$DEMO/og" site/public/hero.png screenshots/icon.png "$DEMO/og.png"
+# JPEG keeps them a tenth of the size.
+sips -s format jpeg -s formatOptions 86 site/public/hero.png --out site/public/hero.jpg >/dev/null && rm site/public/hero.png
+sips -s format jpeg -s formatOptions 88 "$DEMO/og.png" --out site/public/og.jpg >/dev/null
+echo "site/public/hero.jpg, site/public/og.jpg"
