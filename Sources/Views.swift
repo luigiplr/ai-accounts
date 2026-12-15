@@ -31,6 +31,7 @@ struct ContentView: View {
 
 struct MainView: View {
     @EnvironmentObject var model: Model
+    @EnvironmentObject var updater: Updater
     // `-ScreenshotAddSheet YES` opens the add sheet at launch (scripts/screenshots.sh).
     @State private var adding = UserDefaults.standard.bool(forKey: "ScreenshotAddSheet")
     @State private var demoInDock = false
@@ -48,12 +49,23 @@ struct MainView: View {
                 .padding(.bottom, 28)
         }
         .overlay(alignment: .topTrailing) {
-            // The launchers work without this window, so closing it is "done".
-            Button("Done") { NSApp.keyWindow?.performClose(nil) }
-                .buttonStyle(PillButtonStyle())
-                .keyboardShortcut("w", modifiers: .command)
-                .padding(.top, 14)
-                .padding(.trailing, 18)
+            HStack(spacing: 8) {
+                if case .ready(let version) = updater.state {
+                    Button { updater.installAndRelaunch() } label: {
+                        Label("Update to \(version)", systemImage: "arrow.down.circle.fill")
+                    }
+                    .buttonStyle(PillButtonStyle(prominent: true))
+                    .help("Restarts with the new version")
+                    .transition(.scale.combined(with: .opacity))
+                }
+                // The launchers work without this window, so closing it is "done".
+                Button("Done") { NSApp.keyWindow?.performClose(nil) }
+                    .buttonStyle(PillButtonStyle())
+                    .keyboardShortcut("w", modifiers: .command)
+            }
+            .animation(.snappy, value: updater.state)
+            .padding(.top, 14)
+            .padding(.trailing, 18)
         }
         .sheet(isPresented: $adding) { LogoSheet(account: nil) }
         .sheet(item: $editing) { LogoSheet(account: $0) }

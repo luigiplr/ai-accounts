@@ -7,13 +7,18 @@ struct AccountsForClaudeApp: App {
 
     var body: some Scene {
         Window("Accounts for Claude Desktop", id: "main") {
-            ContentView().environmentObject(delegate.model)
+            ContentView()
+                .environmentObject(delegate.model)
+                .environmentObject(Updater.shared)
         }
         .defaultPosition(.center)
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") { Updater.shared.check(force: true) }
+            }
             CommandGroup(after: .appSettings) {
                 Button("Setup Assistant…") { onboarded = false }
                     .disabled(!onboarded)
@@ -37,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var busy = 0
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Updater.shared.check()
         // Links that start the app arrive around now; give them a moment.
         Task {
             try? await Task.sleep(for: .milliseconds(600))
@@ -82,6 +88,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { !linkOnly }
+
+    func applicationDidBecomeActive(_ notification: Notification) { Updater.shared.check() }
 
     private func hideMainWindows() {
         for window in NSApp.windows where !(window is NSPanel) { window.orderOut(nil) }

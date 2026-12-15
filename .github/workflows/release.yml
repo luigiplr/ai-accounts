@@ -97,7 +97,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tar -czf accounts-for-claude-desktop-mac-unsigned.app.tar.gz -C build "Accounts for Claude Desktop.app"
+          # No ._ AppleDouble files: on the cluster's Linux they unpack as a second "*.app".
+          COPYFILE_DISABLE=1 tar --no-mac-metadata -czf accounts-for-claude-desktop-mac-unsigned.app.tar.gz -C build "Accounts for Claude Desktop.app"
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
             || gh release create "$GITHUB_REF_NAME" --draft --title "Accounts for Claude Desktop ${GITHUB_REF_NAME#v}" --generate-notes
           gh release upload "$GITHUB_REF_NAME" accounts-for-claude-desktop-mac-unsigned.app.tar.gz --clobber
