@@ -165,16 +165,16 @@ struct MainView: View {
             if model.hasApp {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        ForEach(model.providersInUse) { provider in
+                        ForEach(model.providersListed) { provider in
                             ProviderCard(provider: provider,
-                                         accounts: model.accounts.filter { $0.provider == provider },
+                                         accounts: model.listed(provider),
                                          edit: { editing = $0 },
                                          add: { add(provider) })
                                 .transition(.opacity)
                         }
                     }
                     .padding(.vertical, fade)
-                    .animation(.snappy(duration: 0.3), value: model.accounts.map(\.id))
+                    .animation(.snappy(duration: 0.3), value: (model.accounts + model.hiddenAccounts).map(\.id))
                 }
                 .scrollIndicators(.never)
                 .scrollBounceBehavior(.basedOnSize)
@@ -324,6 +324,9 @@ struct AccountRow: View {
     static let padding: CGFloat = 12, iconSize: CGFloat = 40, spacing: CGFloat = 12
     static var textInset: CGFloat { padding + iconSize + spacing }
 
+    /// A hidden account, faded until it's opened.
+    private var dimmed: Bool { account.hidden && !running }
+
     var body: some View {
         HStack(spacing: Self.spacing) {
             Image(nsImage: account.icon)
@@ -331,6 +334,8 @@ struct AccountRow: View {
                 .interpolation(.high)
                 .frame(width: Self.iconSize, height: Self.iconSize)
                 .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
+                .saturation(dimmed ? 0 : 1)
+                .opacity(dimmed ? 0.45 : 1)
             VStack(alignment: .leading, spacing: 2) {
                 Text(account.title)
                     .font(.system(size: 14, weight: .semibold))
@@ -338,13 +343,15 @@ struct AccountRow: View {
                     .lineLimit(1)
                 HStack(spacing: 6) {
                     StatusDot(on: running)
-                    Text(running ? "Open" : account.isPersonal ? "Your usual sign-in" : "Closed")
+                    Text(running ? "Open" : account.hidden ? "Hidden from the menu bar and Dock"
+                         : account.isPersonal ? "Your usual sign-in" : "Closed")
                         .font(.system(size: 11.5))
                         .foregroundStyle(.white.opacity(0.65))
                         .lineLimit(1)
                 }
                 .animation(.easeOut(duration: 0.2), value: running)
             }
+            .opacity(dimmed ? 0.5 : 1)
             Spacer(minLength: 8)
             // The same width open or closed, so nothing moves when it opens.
             Button { model.open(account) } label: {
@@ -353,14 +360,21 @@ struct AccountRow: View {
             .buttonStyle(PillButtonStyle(prominent: hovering))
             .help(running ? "Bring \(account.provider.name) \(account.title) forward" : "Open \(account.provider.name) \(account.title)")
             Menu {
+                // Editing moves and rewrites the launcher where it isn't while hidden.
                 Button("Edit…", action: edit)
-                OpenAtLoginToggle(account: account)
+                    .disabled(account.hidden)
+                if !account.hidden { OpenAtLoginToggle(account: account) }
                 Button("Show Data in Finder") { model.showData(account) }
                 if running {
                     Button("Quit") { model.quit(account) }
                 }
+                Divider()
+                if account.hidden {
+                    Button("Show in Menu Bar and Dock") { model.unhide(account) }
+                } else {
+                    Button("Hide from Menu Bar and Dock") { model.hide(account) }
+                }
                 if !account.isPersonal {
-                    Divider()
                     Button("Remove…", role: .destructive) { confirmingRemove = true }
                         .disabled(running)
                 }

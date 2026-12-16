@@ -24,6 +24,12 @@ enum Paths {
         launchers.appending(path: provider.name, directoryHint: .isDirectory)
     }
 
+    /// Where a hidden account's launcher waits: out of its provider's folder, so
+    /// out of the Dock stack too, and in a dot folder Finder doesn't show.
+    static func hidden(_ provider: Provider) -> URL {
+        launchers.appending(path: ".hidden/\(provider.name)", directoryHint: .isDirectory)
+    }
+
     /// Where a launcher showing this title goes. A renamed account's launcher is
     /// found by its key instead (`Launcher.url(for:provider:)`).
     static func launcher(named name: String, provider: Provider) -> URL {
