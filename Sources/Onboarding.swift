@@ -29,8 +29,8 @@ struct OnboardingView: View {
                     switch page {
                     case 0: welcome
                     case 1: requirements
-                    case 2: firstAccount
-                    default: dock
+                    case 2: dock
+                    default: firstAccount
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -57,8 +57,8 @@ struct OnboardingView: View {
         switch page {
         case 0: HeroStack(icons: [NSApp.applicationIconImage], size: 170)
         case 1: PermissionHero(allowed: appManagement == .allowed)
-        case 2: HeroStack(icons: SampleIcons.work.reversed(), size: 140, trailingPlus: true)
-        default: Orb(symbol: "dock.rectangle", tint: Color(red: 0.45, green: 0.50, blue: 0.95))
+        case 2: HeroStack(icons: SampleIcons.work.reversed(), size: 150)
+        default: HeroStack(icons: SampleIcons.work.reversed(), size: 140, trailingPlus: true)
         }
     }
 
@@ -130,12 +130,13 @@ struct OnboardingView: View {
 
     private var dock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title("Add to your Dock?")
-            subtitle("You can change these any time.")
+            title("Find your accounts")
+            subtitle("Where you'd like to find them. You can change this any time.")
             // The accounts just added, or made-up ones when there are none yet.
             DockOptionCards(accounts: model.accounts.isEmpty ? nil : model.accounts, inDock: $dockApps, folder: $dockFolder)
-            .padding(.top, 26)
-            note("The Dock reloads for a second when these change.")
+            .padding(.top, 22)
+            ReachOptions()
+                .padding(.top, 12)
         }
     }
 
@@ -198,7 +199,7 @@ struct OnboardingView: View {
                     .buttonStyle(PillButtonStyle(large: true))
             }
             Button(primaryTitle, action: next)
-                .buttonStyle(PillButtonStyle(prominent: !(page == 2 && !hasAdded), large: true))
+                .buttonStyle(PillButtonStyle(prominent: !(page == 3 && !hasAdded), large: true))
                 .keyboardShortcut(.defaultAction)
                 .disabled(page == 1 && (!model.hasApp || appManagement == .checking))
         }
@@ -208,8 +209,8 @@ struct OnboardingView: View {
         switch page {
         case 0: "Get Started"
         case 1: appManagement == .blocked ? "Open Settings" : appManagement == .checking ? "Checking…" : "Continue"
-        case 2: hasAdded ? "Continue" : "Skip for Now"
-        default: "Done"
+        case 2: "Continue"
+        default: hasAdded ? "Done" : "Skip for Now"
         }
     }
 
@@ -217,9 +218,12 @@ struct OnboardingView: View {
         switch page {
         case 1 where appManagement == .blocked:
             NSWorkspace.shared.open(AppManagement.settingsURL)
-        case 3:
+        case 2:
+            // The Dock choices apply now; accounts added next join them (Model.add).
             if dockApps != model.inDock { model.setInDock(dockApps) }
             if dockFolder != model.folderInDock { model.setFolderInDock(dockFolder) }
+            go(3)
+        case 3:
             finish()
         default:
             go(page + 1)

@@ -159,8 +159,6 @@ struct MainView: View {
                     .keyboardShortcut("n", modifiers: .command)
                     .help("Add an account (⌘N)")
                 }
-                // No Done here: the launchers work without this window, and its close
-                // button and ⌘W close it.
             }
             .animation(.snappy, value: updater.state)
 
@@ -190,12 +188,20 @@ struct MainView: View {
                 }
                 .frame(maxHeight: .infinity)
                 .padding(.top, 8)
-                .padding(.bottom, -fade) // the last fade runs to the window's padding
             } else {
                 MissingApps()
                     .padding(.top, 24)
                 Spacer()
             }
+            // The same pinned footer as setup's and the Dock page's. The launchers work
+            // without this window, so Done just closes it.
+            HStack {
+                Spacer()
+                Button("Done") { NSApp.keyWindow?.performClose(nil) }
+                    .buttonStyle(PillButtonStyle(prominent: true, large: true))
+                    .keyboardShortcut("w", modifiers: .command)
+            }
+            .padding(.top, 12)
         }
     }
 

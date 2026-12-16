@@ -211,6 +211,7 @@
   @keyframes drift { to { transform: translate3d(3%, -4%, 0) scale(1.06); } }
   .screen { position: relative; z-index: 1; width: min(940px, 100%); margin-inline: auto; border-radius: 16px; overflow: hidden; background: #2b2150; box-shadow: 0 50px 100px -20px rgba(42, 29, 77, 0.45), 0 0 0 1px rgba(23, 20, 31, 0.08); aspect-ratio: 1920 / 1480; }
   .screen img { width: 100%; height: 100%; object-fit: cover; }
+  @media (max-width: 600px) { .screen { aspect-ratio: 1240 / 1480; } }
 
   /* Entrance, once on load */
   .enter > * { opacity: 0; transform: translateY(12px); animation: enter .8s cubic-bezier(.2, .7, .2, 1) forwards; }
@@ -284,8 +285,17 @@
   }
   .cell.wide:hover .fan .item { animation-play-state: paused; }
   @media (max-width: 760px) {
-    .demo.desk { height: 400px; }
-    .dockbar { transform: scale(.72); transform-origin: 50% 100%; }
+    .demo.desk { height: 380px; padding-bottom: 12px; }
+    /* A smaller Dock that fits the card, and a fan that stays inside it. */
+    .dockbar { --icon: 40px; gap: 4px; padding: 4px 6px 5px; border-radius: 16px; }
+    .dockbar .tile.trash { display: none; }
+    .dockbar .sep { height: 32px; margin-bottom: 4px; }
+    .fan .item b { font-size: 11.5px; padding: 5px 10px; }
+    @keyframes fan {
+      0%, 8% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.5); }
+      20%, 76% { opacity: 1; transform: translate(calc(var(--n) * var(--n) * 1px + 4px), calc(var(--n) * -50px - 6px)) rotate(calc(var(--n) * 1.4deg)) scale(1); }
+      88%, 100% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.5); }
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .fan .item { opacity: 1; transform: translate(calc(var(--n) * var(--n) * 1.6px + 6px), calc(var(--n) * -76px - 8px)) rotate(calc(var(--n) * 1.4deg)); }
@@ -333,7 +343,9 @@
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
   @media (max-width: 760px) {
-    .grid { grid-template-columns: 1fr; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .cell { padding: 20px 18px 22px; }
+    .demo { padding: 16px; }
     .cell { border-right: 0; }
     .hero { padding-top: 32px; }
     .stage { margin-top: 40px; padding-bottom: 48px; }
@@ -382,8 +394,12 @@
       <div class="cloud" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
       <div class="wrap">
         <div class="screen">
-          <img src="/hero.jpg" width="1920" height="1480" fetchpriority="high"
-               alt="AI Accounts' main window: a stack of app icons wearing company badges, a list of accounts each with an Open button, and the Dock options switched on.">
+          <picture>
+            <!-- On a phone, the window's account list, large enough to read. -->
+            <source media="(max-width: 600px)" srcset="/hero-mobile.jpg" width="1240" height="1480">
+            <img src="/hero.jpg" width="1920" height="1480" fetchpriority="high"
+                 alt="AI Accounts' main window: Claude, ChatGPT and Kimi accounts grouped by app, each with its company's logo on the app icon and an Open button.">
+          </picture>
         </div>
       </div>
     </div>

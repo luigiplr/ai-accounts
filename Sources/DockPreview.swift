@@ -4,7 +4,7 @@ import SwiftUI
 /// Dock straight away. Set like setup's pages.
 struct DockStep: View {
     @EnvironmentObject var model: Model
-    var title = "Your Dock"
+    var title = "Find your accounts"
     // For scripts/screenshots.sh, without touching the real Dock:
     // `-ScreenshotDockOn YES` shows both on; `-ScreenshotDemo YES` plays them switching on.
     private let still = UserDefaults.standard.bool(forKey: "ScreenshotDockOn")
@@ -17,7 +17,7 @@ struct DockStep: View {
             Text(title)
                 .font(.system(size: 30, weight: .semibold))
                 .foregroundStyle(.white)
-            Text("Pin each account, or keep them in a stack by Downloads. You can change this any time.")
+            Text("Where you'd like to find your accounts. You can change this any time.")
                 .font(.system(size: 14))
                 .foregroundStyle(.white.opacity(0.65))
                 .fixedSize(horizontal: false, vertical: true)
@@ -28,10 +28,12 @@ struct DockStep: View {
                 folder: still ? .constant(true) : demo ? $demoFolder : .init(get: { model.folderInDock }, set: { model.setFolderInDock($0) })
             )
             .padding(.top, 26)
-            Text("The Dock reloads for a second when these change.")
+            ReachOptions()
+                .padding(.top, 12)
+            Text("The Dock reloads for a second when it changes.")
                 .font(.system(size: 12))
                 .foregroundStyle(.white.opacity(0.5))
-                .padding(.top, 16)
+                .padding(.top, 12)
         }
         .task {
             guard demo else { return }
@@ -53,7 +55,7 @@ struct DockPage: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Orb(symbol: "dock.rectangle", tint: Color(red: 0.45, green: 0.50, blue: 0.95))
+            DockPageHero()
                 .frame(width: 360)
             VStack(alignment: .leading, spacing: 0) {
                 DockStep()
@@ -72,6 +74,14 @@ struct DockPage: View {
             .padding(.top, 64)
             .padding(.bottom, 28)
         }
+    }
+}
+
+/// The Dock page's hero: the person's own badged accounts, fanned.
+private struct DockPageHero: View {
+    @EnvironmentObject var model: Model
+    var body: some View {
+        HeroStack(icons: model.accounts.isEmpty ? SampleIcons.work.reversed() : Array(model.accounts.map(\.icon).prefix(5)), size: 150)
     }
 }
 
