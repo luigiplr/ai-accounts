@@ -322,8 +322,10 @@ struct LogoSheet: View {
 
     /// Whether the row keeps slots for logos from a website: while adding, as soon
     /// as there's a site to look at; while editing, once a search has started.
+    /// scripts/screenshots.sh's sheet never searches, so it keeps no empty slots.
     private var hasFoundSlots: Bool {
-        searching || searchedSite != nil || !found.isEmpty || (account == nil && site != nil)
+        if UserDefaults.standard.string(forKey: "ScreenshotName") != nil, found.isEmpty { return false }
+        return searching || searchedSite != nil || !found.isEmpty || (account == nil && site != nil)
     }
 
     /// One line, always there, so the sheet never changes height as it changes.

@@ -11,15 +11,21 @@ enum Theme {
 }
 
 struct Backdrop: View {
+    /// For small windows (Settings, the link picker): the same dusk, mostly night,
+    /// with the glows turned down so the colour doesn't crowd a few controls.
+    var quiet = false
+
     var body: some View {
+        let glow: Double = quiet ? 0.35 : 1
         ZStack {
             LinearGradient(colors: [Theme.indigo, Theme.plum, Theme.night],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
-            RadialGradient(colors: [Theme.clay.opacity(0.45), .clear],
+            if quiet { Theme.night.opacity(0.6) }
+            RadialGradient(colors: [Theme.clay.opacity(0.45 * glow), .clear],
                            center: UnitPoint(x: 0.22, y: 0.95), startRadius: 0, endRadius: 420)
-            RadialGradient(colors: [Color(red: 0.45, green: 0.50, blue: 0.95).opacity(0.35), .clear],
+            RadialGradient(colors: [Color(red: 0.45, green: 0.50, blue: 0.95).opacity(0.35 * glow), .clear],
                            center: UnitPoint(x: 0.05, y: 0.0), startRadius: 0, endRadius: 380)
-            RadialGradient(colors: [Theme.teal.opacity(0.16), .clear],
+            RadialGradient(colors: [Theme.teal.opacity(0.16 * glow), .clear],
                            center: UnitPoint(x: 1.0, y: 0.15), startRadius: 0, endRadius: 360)
         }
         .ignoresSafeArea()

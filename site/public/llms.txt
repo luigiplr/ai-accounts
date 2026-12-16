@@ -1,6 +1,6 @@
 # AI Accounts
 
-> A free, open source Mac app (MIT) that runs several accounts of Claude, ChatGPT, Kimi, Mistral Vibe, Cursor, Devin (formerly Windsurf), Qwen and DeepSeek Harness at the same time, such as a personal account and a work account. Each account gets its own copy of the app, its own sign-in and data, and an icon with the company's logo as a badge. Not made by or affiliated with Anthropic, OpenAI, Moonshot AI or Mistral AI.
+> A free, open source Mac app (MIT) that runs several accounts of Claude, ChatGPT, Kimi, Mistral Vibe, Cursor, Devin (formerly Windsurf), Qwen and DeepSeek Harness at the same time, such as a personal account and a work account. Each account gets its own copy of the app, its own sign-in and data, and an icon with the company's logo as a badge. Not made by or affiliated with Anthropic, OpenAI, Moonshot AI, Mistral AI, Anysphere, Cognition, Alibaba or DeepSeek.
 
 - Site: https://aiaccounts.app/
 - Source: https://github.com/luigiplr/ai-accounts

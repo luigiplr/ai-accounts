@@ -54,6 +54,13 @@ shot setup - -onboarded NO -OnboardingStartPage 1 -ScreenshotPermission blocked
 shot accounts - -onboarded YES
 shot dock - -onboarded YES -ScreenshotDock YES -ScreenshotDockOn YES -ScreenshotFan YES
 shot add-account smallest -onboarded YES -ScreenshotAddSheet YES -ScreenshotName Fieldwork -ScreenshotLogo "$DEMO/fieldwork.png"
+shot settings smallest -onboarded YES -ScreenshotSettings YES
+shot link-picker smallest -onboarded YES -ScreenshotLink "claude://login/callback"
+
+# The landing page's cards, at twice the size the page shows them.
+sips -Z 724 screenshots/add-account.png --out site/public/card-logos.png >/dev/null
+cp screenshots/link-picker.png site/public/card-links.png
+echo "site/public/card-logos.png, site/public/card-links.png"
 
 # The landing page's hero: the main window, 2x and without its shadow, and the
 # 1200x630 share image made from it.

@@ -51,8 +51,8 @@ struct DockStep: View {
 /// the left, the options, and a footer pinned to the bottom. It follows adding an
 /// account when an option is off, and opens from the Dock button and the View menu.
 struct DockPage: View {
-    /// Back to the account list. The switches apply as they change, so Back and
-    /// Done both just return.
+    /// Back to the account list. The switches apply as they change, so there's
+    /// nothing to confirm; Done belongs to the account list, the last page.
     let close: () -> Void
 
     var body: some View {
@@ -67,9 +67,6 @@ struct DockPage: View {
                         .buttonStyle(PillButtonStyle(large: true))
                         .keyboardShortcut(.cancelAction)
                     Spacer()
-                    Button("Done", action: close)
-                        .buttonStyle(PillButtonStyle(prominent: true, large: true))
-                        .keyboardShortcut(.defaultAction)
                 }
             }
             .padding(.trailing, 40)

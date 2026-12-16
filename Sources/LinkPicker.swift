@@ -45,7 +45,7 @@ struct LinkPicker: View {
         .padding(.top, 30)
         .padding(.bottom, 22)
         .frame(width: 380)
-        .background(Backdrop())
+        .background(Backdrop(quiet: true))
         .environment(\.colorScheme, .dark)
         .focusable()
         .focusEffectDisabled()

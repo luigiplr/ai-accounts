@@ -70,7 +70,7 @@
       "@type": "Person",
       "@id": "https://aiaccounts.app/#author",
       "name": "Luigi Poole",
-      "url": "https://github.com/luigiplr"
+      "url": "https://luigipoole.com"
     },
     {
       "@type": "WebSite",
@@ -134,10 +134,10 @@
         },
         {
           "@type": "Question",
-          "name": "Is it made by Anthropic, OpenAI, Moonshot AI or Mistral AI?",
+          "name": "Is it made by Anthropic, OpenAI, Moonshot AI, Mistral AI, Anysphere, Cognition, Alibaba or DeepSeek?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. It's an independent project. Claude is a trademark of Anthropic, PBC; ChatGPT of OpenAI; Kimi of Moonshot AI; Vibe of Mistral AI."
+            "text": "No. It's an independent project. Claude is a trademark of Anthropic, PBC; ChatGPT of OpenAI; Kimi of Moonshot AI; Vibe of Mistral AI; Cursor of Anysphere; Devin of Cognition; Qwen of Alibaba; DeepSeek of DeepSeek."
           }
         }
       ]
@@ -336,6 +336,8 @@
   footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; }
   footer a { text-decoration: none; }
   footer a:hover { text-decoration: underline; }
+  .made-in-canada { white-space: nowrap; }
+  .made-in-canada svg { width: 18px; height: 9px; margin-right: 5px; vertical-align: 0.5px; border-radius: 1px; box-shadow: 0 0 0 1px rgba(23, 20, 31, .12); }
 
   .toast { position: fixed; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); z-index: 30; transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
     background: var(--ink); color: #fff; font-size: 14.5px; font-weight: 550; padding: 12px 18px 12px 40px; border-radius: 12px; box-shadow: 0 14px 40px rgba(23, 20, 31, .3); transition: opacity .2s, transform .25s cubic-bezier(.2,.8,.2,1); }
@@ -408,12 +410,12 @@
   <section class="features" aria-label="Features">
     <div class="wrap grid">
       <div class="cell">
-        <div class="demo"><img class="shot" src="/card-logos.png" width="362" height="239" loading="lazy" alt="The New account sheet: the name Fieldwork, its website, and logo choices, with a preview of the Claude icon wearing the Fieldwork logo."></div>
+        <div class="demo"><img class="shot" src="/card-logos.png" width="362" height="246" loading="lazy" alt="The New account sheet: a choice of app, the name Fieldwork, a website field, and logo choices, with a preview of the Claude icon wearing the Fieldwork logo."></div>
         <h3>Logos, found for you.</h3>
         <p>Type a company's name and pick its logo from the site, or use initials.</p>
       </div>
       <div class="cell">
-        <div class="demo"><img class="shot" src="/card-links.png" width="380" height="250" loading="lazy" alt="The Open link in… picker listing three accounts, each with its badged Claude icon."></div>
+        <div class="demo"><img class="shot" src="/card-links.png" width="380" height="300" loading="lazy" alt="The Open link in… picker listing two Claude accounts, Personal and Lumen Studio, with Cancel and Open buttons."></div>
         <h3>Sign-ins land in the right account.</h3>
         <p>With several open, a small picker asks which one a sign-in is for.</p>
       </div>
@@ -519,8 +521,8 @@
         <p>Yes. It's free and open source under the MIT licence.</p>
       </details>
       <details>
-        <summary>Is it made by Anthropic, OpenAI, Moonshot AI or Mistral AI?</summary>
-        <p>No. It's an independent project. Claude is a trademark of Anthropic, PBC; ChatGPT of OpenAI; Kimi of Moonshot AI; Vibe of Mistral AI.</p>
+        <summary>Is it made by Anthropic, OpenAI, Moonshot AI, Mistral AI, Anysphere, Cognition, Alibaba or DeepSeek?</summary>
+        <p>No. It's an independent project. Claude is a trademark of Anthropic, PBC; ChatGPT of OpenAI; Kimi of Moonshot AI; Vibe of Mistral AI; Cursor of Anysphere; Devin of Cognition; Qwen of Alibaba; DeepSeek of DeepSeek.</p>
       </details>
     </div>
   </section>
@@ -539,8 +541,8 @@
 
 <footer>
   <div class="wrap">
-    <span>© 2026 <a href="https://github.com/luigiplr">Luigi Poole</a> · MIT licence</span>
-    <span>Not affiliated with Anthropic, OpenAI, Moonshot AI or Mistral AI.</span>
+    <span>© 2026 <a href="https://luigipoole.com">Luigi Poole</a> · <span class="made-in-canada"><svg viewBox="0 0 9600 4800" aria-hidden="true"><path fill="#f00" d="m0 0h2400l99 99h4602l99-99h2400v4800h-2400l-99-99h-4602l-99 99H0z"/><path fill="#fff" d="m2400 0h4800v4800h-4800zm2490 4430-45-863a95 95 0 0 1 111-98l859 151-116-320a65 65 0 0 1 20-73l941-762-212-99a65 65 0 0 1-34-79l186-572-542 115a65 65 0 0 1-73-38l-105-247-423 454a65 65 0 0 1-111-57l204-1052-327 189a65 65 0 0 1-91-27l-332-652-332 652a65 65 0 0 1-91 27l-327-189 204 1052a65 65 0 0 1-111 57l-423-454-105 247a65 65 0 0 1-73 38l-542-115 186 572a65 65 0 0 1-34 79l-212 99 941 762a65 65 0 0 1 20 73l-116 320 859-151a95 95 0 0 1 111 98l-45 863z"/></svg>Made in Canada</span> · MIT licence</span>
+    <span>Not affiliated with Anthropic, OpenAI, Moonshot AI, Mistral AI, Anysphere, Cognition, Alibaba or DeepSeek.</span>
   </div>
 </footer>
 
