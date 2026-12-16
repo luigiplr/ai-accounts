@@ -415,12 +415,14 @@ final class Model: ObservableObject {
     func setInDock(_ on: Bool) {
         let urls = accounts.map(\.launcher)
         on ? Dock.pin(urls) : Dock.unpin(urls)
-        refreshDock()
+        // Set from the choice, not read back: the Dock rewrites its preferences while
+        // it restarts, and reading them then can show the other option as off too.
+        inDock = on
     }
 
     /// A stack by Downloads for each provider that has accounts.
     func setFolderInDock(_ on: Bool) {
         on ? Dock.placeStacks(stackGroups) : Dock.removeStacks(stackGroups)
-        refreshDock()
+        folderInDock = on
     }
 }
