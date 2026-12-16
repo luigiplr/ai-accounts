@@ -20,9 +20,11 @@ struct OnboardingView: View {
     private let pages = 4
 
     var body: some View {
-        HStack(spacing: 0) {
+        // One centred composition: the hero, then a column of fixed width holding the
+        // page and its footer, so the text, the dots and the buttons share its edges.
+        HStack(spacing: 48) {
             hero
-                .frame(width: 360)
+                .frame(width: 340)
                 .id("hero\(page)")
                 .transition(.opacity.combined(with: .scale(scale: 0.92)))
             VStack(alignment: .leading, spacing: 0) {
@@ -41,9 +43,9 @@ struct OnboardingView: View {
                                         removal: .move(edge: .leading).combined(with: .opacity)))
                 footer
             }
-            .padding(.trailing, 40)
+            .frame(maxWidth: 560)
             .padding(.top, 64)
-            .padding(.bottom, 28)
+            .padding(.bottom, 32)
         }
         // The Dock is the next step here, so the sheet closes after adding.
         .sheet(isPresented: $adding) { LogoSheet(account: nil, provider: addingFor, offersDock: false) }
@@ -57,7 +59,7 @@ struct OnboardingView: View {
 
     @ViewBuilder private var hero: some View {
         switch page {
-        case 0: HeroStack(icons: [NSApp.applicationIconImage], behind: SampleIcons.plain, size: 170)
+        case 0: HeroStack(icons: [NSApp.applicationIconImage], behind: SampleIcons.plain, size: 148)
         case 1: PermissionHero(allowed: appManagement == .allowed)
         case 2: HeroStack(icons: SampleIcons.work.reversed(), size: 150)
         default: HeroStack(icons: SampleIcons.work.reversed(), size: 140, trailingPlus: true)
@@ -185,8 +187,9 @@ struct OnboardingView: View {
 
     /// Back on the left, the step dots centred, the main button on the right: the
     /// same places on every page, whichever buttons a page has.
+    /// The step dots on the left, under the text; Back and the main button on the right.
     private var footer: some View {
-        ZStack {
+        HStack(spacing: 10) {
             HStack(spacing: 6) {
                 ForEach(0..<pages, id: \.self) { i in
                     Capsule()
@@ -197,20 +200,18 @@ struct OnboardingView: View {
             .animation(.snappy, value: page)
             .accessibilityElement()
             .accessibilityLabel("Step \(page + 1) of \(pages)")
-            HStack(spacing: 10) {
-                if page == 1, appManagement == .blocked {
-                    Button("Skip") { go(2) }
-                        .buttonStyle(PillButtonStyle(large: true))
-                } else if page > 0 {
-                    Button("Back") { go(page - 1) }
-                        .buttonStyle(PillButtonStyle(large: true))
-                }
-                Spacer()
-                Button(primaryTitle, action: next)
-                    .buttonStyle(PillButtonStyle(prominent: !(page == 3 && !hasAdded), large: true))
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(page == 1 && (!model.hasApp || appManagement == .checking))
+            Spacer()
+            if page == 1, appManagement == .blocked {
+                Button("Skip") { go(2) }
+                    .buttonStyle(PillButtonStyle(large: true))
+            } else if page > 0 {
+                Button("Back") { go(page - 1) }
+                    .buttonStyle(PillButtonStyle(large: true))
             }
+            Button(primaryTitle, action: next)
+                .buttonStyle(PillButtonStyle(prominent: !(page == 3 && !hasAdded), large: true))
+                .keyboardShortcut(.defaultAction)
+                .disabled(page == 1 && (!model.hasApp || appManagement == .checking))
         }
     }
 
