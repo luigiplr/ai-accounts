@@ -1,0 +1,8 @@
+# Xcode and Swift come from macOS; mise provides one consistent check entry point.
+[tasks.build]
+description = "Build the universal app without signing or publishing"
+run = "sh scripts/build.sh"
+
+[tasks.check]
+description = "Run every local non-release check"
+depends = ["build"]
