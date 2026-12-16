@@ -11,6 +11,7 @@ struct DockStep: View {
     private let demo = UserDefaults.standard.bool(forKey: "ScreenshotDemo")
     @State private var demoInDock = false
     @State private var demoFolder = false
+    @AppStorage(Reach.Key.menuBarIcon) private var menuBarIcon = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -25,7 +26,8 @@ struct DockStep: View {
             DockOptionCards(
                 accounts: model.accounts.isEmpty ? nil : model.accounts,
                 inDock: still ? .constant(true) : demo ? $demoInDock : .init(get: { model.inDock }, set: { model.setInDock($0) }),
-                folder: still ? .constant(true) : demo ? $demoFolder : .init(get: { model.folderInDock }, set: { model.setFolderInDock($0) })
+                folder: still ? .constant(true) : demo ? $demoFolder : .init(get: { model.folderInDock }, set: { model.setFolderInDock($0) }),
+                menuBar: still ? .constant(true) : $menuBarIcon
             )
             .padding(.top, 26)
             ReachOptions()
@@ -93,6 +95,8 @@ struct DockOptionCards: View {
     let accounts: [Account]?
     @Binding var inDock: Bool
     @Binding var folder: Bool
+    /// The menu bar option as a third card, where the page offers it.
+    var menuBar: Binding<Bool>? = nil
     var compact = false
 
     /// One stack per provider that has accounts, in the Dock's order.
@@ -118,6 +122,11 @@ struct DockOptionCards: View {
             card(title: "Folder by Downloads", detail: stacks.count > 1 ? "A stack for each app" : "All of them in a stack", on: $folder) {
                 StackPreview(groups: stacks.isEmpty ? [.init(id: "none", icons: [], names: [])] : stacks, on: folder,
                              step: compact ? 15.5 : 19)
+            }
+            if let menuBar {
+                card(title: "In the menu bar", detail: "One click away", on: menuBar) {
+                    MenuBarPreview(icons: Array((accounts?.map(\.icon) ?? SampleIcons.work).prefix(3)), on: menuBar.wrappedValue)
+                }
             }
         }
     }
@@ -353,5 +362,65 @@ private struct OtherApp: View {
         RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
             .fill(.white.opacity(0.16))
             .frame(width: size, height: size)
+    }
+}
+
+/// A strip of menu bar with AI Accounts' icon among the system's, and, when on, its
+/// panel dropping down with a few accounts, as the real one does.
+private struct MenuBarPreview: View {
+    let icons: [NSImage]
+    let on: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 9) {
+                Spacer()
+                Image(nsImage: MenuBarIcon.image(open: true))
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 13, height: 12)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 2)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(.white.opacity(on ? 0.22 : 0)))
+                    .opacity(on ? 1 : 0.35)
+                ForEach(["wifi", "battery.75percent", "magnifyingglass"], id: \.self) { name in
+                    Image(systemName: name).font(.system(size: 9, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+                }
+                Text("9:41").font(.system(size: 9, weight: .medium)).foregroundStyle(.white.opacity(0.7))
+            }
+            .padding(.horizontal, 10)
+            .frame(height: 18)
+            .background(.white.opacity(0.12))
+            HStack {
+                Spacer()
+                VStack(alignment: .leading, spacing: 5) {
+                    ForEach(Array(icons.enumerated()), id: \.offset) { i, icon in
+                        HStack(spacing: 6) {
+                            Image(nsImage: icon).resizable().interpolation(.high).frame(width: 15, height: 15)
+                            RoundedRectangle(cornerRadius: 2).fill(.white.opacity(0.55)).frame(width: CGFloat(34 - i * 6), height: 4)
+                            Spacer(minLength: 0)
+                            Circle().fill(i == 0 ? Theme.teal : .clear).frame(width: 4, height: 4)
+                        }
+                    }
+                }
+                .padding(7)
+                .frame(width: 92)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.plum.opacity(0.9)))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.white.opacity(0.18)))
+                .shadow(color: .black.opacity(0.3), radius: 6, y: 3)
+                .scaleEffect(on ? 1 : 0.9, anchor: .top)
+                .opacity(on ? 1 : 0)
+                .offset(y: on ? 0 : -6)
+                .padding(.trailing, 22)
+            }
+            .padding(.top, 4)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.75), value: on)
     }
 }

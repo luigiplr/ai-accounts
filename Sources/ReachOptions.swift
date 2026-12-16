@@ -1,18 +1,16 @@
 import ServiceManagement
 import SwiftUI
 
-/// The ways to reach accounts besides the Dock, as switches on one glass card:
-/// the menu bar, the quick switcher's shortcut and opening at login. Shown on the
+/// The ways to reach accounts besides the Dock and the menu bar (which get preview
+/// cards of their own), as switches on one glass card: the quick switcher's shortcut
+/// and opening at login. Shown on the
 /// Dock page and in setup; the same settings as the Settings window.
 struct ReachOptions: View {
-    @AppStorage(Reach.Key.menuBarIcon) private var menuBarIcon = true
     @AppStorage(Reach.Key.quickSwitcher) private var quickSwitcher = true
     @State private var atLogin = LoginItems.appOpensAtLogin
 
     var body: some View {
         VStack(spacing: 0) {
-            row("menubar.rectangle", "In the menu bar", "Every account, one click away", isOn: $menuBarIcon)
-            divider
             row("command", "With a shortcut", "Type a name, press Return", isOn: $quickSwitcher) {
                 Text(QuickSwitcher.shortcut.description)
                     .font(.system(size: 11.5, weight: .semibold, design: .rounded))

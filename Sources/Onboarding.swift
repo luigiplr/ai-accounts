@@ -11,6 +11,7 @@ struct OnboardingView: View {
     @State private var page = UserDefaults.standard.integer(forKey: "OnboardingStartPage")
     @State private var appManagement: AppManagement.State = .unknown
     @State private var dockApps = true
+    @AppStorage(Reach.Key.menuBarIcon) private var menuBarIcon = true
     @State private var dockFolder = true
     @State private var adding = false
     @State private var countBeforeAdding = 0
@@ -33,7 +34,8 @@ struct OnboardingView: View {
                     default: firstAccount
                     }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(.bottom, 24)
                 .id(page)
                 .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity),
                                         removal: .move(edge: .leading).combined(with: .opacity)))
@@ -55,7 +57,7 @@ struct OnboardingView: View {
 
     @ViewBuilder private var hero: some View {
         switch page {
-        case 0: HeroStack(icons: [NSApp.applicationIconImage], size: 170)
+        case 0: HeroStack(icons: [NSApp.applicationIconImage], behind: SampleIcons.plain, size: 170)
         case 1: PermissionHero(allowed: appManagement == .allowed)
         case 2: HeroStack(icons: SampleIcons.work.reversed(), size: 150)
         default: HeroStack(icons: SampleIcons.work.reversed(), size: 140, trailingPlus: true)
@@ -68,12 +70,14 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 0) {
             title("Your AI accounts, side by side")
             subtitle("Personal and work, each signed in and open at once.")
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 20) {
                 feature("person.2.fill", "Separate sign-ins", "Chats and settings stay with their account.")
                 feature("app.badge.fill", "A logo on each icon", "See which one is which in the Dock.")
                 feature("macwindow.on.rectangle", "No signing out", "Switch accounts by switching windows.")
             }
-            .padding(.top, 28)
+            .padding(.top, 32)
+            WorksWith()
+                .padding(.top, 34)
         }
     }
 
@@ -133,7 +137,8 @@ struct OnboardingView: View {
             title("Find your accounts")
             subtitle("Where you'd like to find them. You can change this any time.")
             // The accounts just added, or made-up ones when there are none yet.
-            DockOptionCards(accounts: model.accounts.isEmpty ? nil : model.accounts, inDock: $dockApps, folder: $dockFolder)
+            DockOptionCards(accounts: model.accounts.isEmpty ? nil : model.accounts, inDock: $dockApps, folder: $dockFolder,
+                            menuBar: $menuBarIcon)
             .padding(.top, 22)
             ReachOptions()
                 .padding(.top, 12)
@@ -178,8 +183,10 @@ struct OnboardingView: View {
 
     // MARK: Footer
 
+    /// Back on the left, the step dots centred, the main button on the right: the
+    /// same places on every page, whichever buttons a page has.
     private var footer: some View {
-        HStack(spacing: 10) {
+        ZStack {
             HStack(spacing: 6) {
                 ForEach(0..<pages, id: \.self) { i in
                     Capsule()
@@ -190,18 +197,20 @@ struct OnboardingView: View {
             .animation(.snappy, value: page)
             .accessibilityElement()
             .accessibilityLabel("Step \(page + 1) of \(pages)")
-            Spacer()
-            if page == 1, appManagement == .blocked {
-                Button("Skip") { go(2) }
-                    .buttonStyle(PillButtonStyle(large: true))
-            } else if page > 0 {
-                Button("Back") { go(page - 1) }
-                    .buttonStyle(PillButtonStyle(large: true))
+            HStack(spacing: 10) {
+                if page == 1, appManagement == .blocked {
+                    Button("Skip") { go(2) }
+                        .buttonStyle(PillButtonStyle(large: true))
+                } else if page > 0 {
+                    Button("Back") { go(page - 1) }
+                        .buttonStyle(PillButtonStyle(large: true))
+                }
+                Spacer()
+                Button(primaryTitle, action: next)
+                    .buttonStyle(PillButtonStyle(prominent: !(page == 3 && !hasAdded), large: true))
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(page == 1 && (!model.hasApp || appManagement == .checking))
             }
-            Button(primaryTitle, action: next)
-                .buttonStyle(PillButtonStyle(prominent: !(page == 3 && !hasAdded), large: true))
-                .keyboardShortcut(.defaultAction)
-                .disabled(page == 1 && (!model.hasApp || appManagement == .checking))
         }
     }
 
@@ -254,7 +263,8 @@ struct OnboardingView: View {
                 .tracking(0.8)
                 .foregroundStyle(page == pages - 1 ? Theme.teal : .white.opacity(0.5))
             Text(s)
-                .font(.system(size: 30, weight: .semibold))
+                .font(.system(size: 34, weight: .bold))
+                .tracking(-0.4)
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -279,13 +289,13 @@ struct OnboardingView: View {
     private func feature(_ symbol: String, _ title: String, _ detail: String) -> some View {
         HStack(alignment: .center, spacing: 14) {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .medium))
+                .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(.white)
-                .frame(width: 36, height: 36)
-                .glass(radius: 10)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(.white)
-                Text(detail).font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.6))
+                .frame(width: 44, height: 44)
+                .glass(radius: 12)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.system(size: 15.5, weight: .semibold)).foregroundStyle(.white)
+                Text(detail).font(.system(size: 13.5)).foregroundStyle(.white.opacity(0.62))
             }
         }
     }
@@ -373,5 +383,32 @@ private struct ProviderRow: View {
         .padding(.vertical, 9)
         .glass(radius: 12)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// "Works with" and the supported apps' icons in a row: what this app runs, at a glance.
+private struct WorksWith: View {
+    private let apps = Provider.all.filter(\.isAvailable)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Works with")
+                .font(.system(size: 11.5, weight: .semibold))
+                .textCase(.uppercase)
+                .tracking(0.8)
+                .foregroundStyle(.white.opacity(0.5))
+            HStack(spacing: 10) {
+                ForEach(apps) { provider in
+                    // Every icon in the macOS shape, so a full-bleed one (Kimi's) isn't bigger.
+                    Image(nsImage: BadgeIcon.iconShaped(provider.icon))
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: 40, height: 40)
+                        .shadow(color: .black.opacity(0.25), radius: 3, y: 2)
+                        .help(provider.name)
+                        .accessibilityLabel(provider.name)
+                }
+            }
+        }
     }
 }
