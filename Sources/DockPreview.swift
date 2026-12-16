@@ -116,19 +116,20 @@ struct DockOptionCards: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            card(title: "In the Dock", detail: "An icon per account", on: $inDock) {
+            card(title: "In the Dock", detail: "An icon each", on: $inDock) {
                 PinnedPreview(icons: accounts?.map(\.icon) ?? SampleIcons.pinned, on: inDock)
             }
-            card(title: "Folder by Downloads", detail: stacks.count > 1 ? "A stack for each app" : "All of them in a stack", on: $folder) {
+            card(title: "By Downloads", detail: stacks.count > 1 ? "A stack per app" : "In a stack", on: $folder) {
                 StackPreview(groups: stacks.isEmpty ? [.init(id: "none", icons: [], names: [])] : stacks, on: folder,
                              step: compact ? 15.5 : 19)
             }
             if let menuBar {
-                card(title: "In the menu bar", detail: "One click away", on: menuBar) {
+                card(title: "Menu bar", detail: "One click away", on: menuBar) {
                     MenuBarPreview(icons: Array((accounts?.map(\.icon) ?? SampleIcons.work).prefix(3)), on: menuBar.wrappedValue)
                 }
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func card<Preview: View>(title: String, detail: String, on: Binding<Bool>,
@@ -144,6 +145,8 @@ struct DockOptionCards: View {
                     Text(title).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white)
                     Text(detail).font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
                 Spacer(minLength: 4)
                 Toggle(title, isOn: on)
                     .labelsHidden()
@@ -154,6 +157,7 @@ struct DockOptionCards: View {
             .padding(.horizontal, 2)
         }
         .padding(10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .glass(radius: 14, highlighted: on.wrappedValue)
         .contentShape(Rectangle())
         .onTapGesture { on.wrappedValue.toggle() }

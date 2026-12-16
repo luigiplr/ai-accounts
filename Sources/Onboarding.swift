@@ -10,6 +10,8 @@ struct OnboardingView: View {
     // `-OnboardingStartPage n` at launch opens page n, for screenshots.
     @State private var page = UserDefaults.standard.integer(forKey: "OnboardingStartPage")
     @State private var appManagement: AppManagement.State = .unknown
+    @State private var openedSettings = false
+    @State private var editing: Account?
     @State private var dockApps = true
     @AppStorage(Reach.Key.menuBarIcon) private var menuBarIcon = true
     @State private var dockFolder = true
@@ -49,6 +51,8 @@ struct OnboardingView: View {
         }
         // The Dock is the next step here, so the sheet closes after adding.
         .sheet(isPresented: $adding) { LogoSheet(account: nil, provider: addingFor, offersDock: false) }
+        .sheet(item: $editing) { LogoSheet(account: $0, offersDock: false) }
+        .onChange(of: page) { _, now in if now != 1 { PermissionHelper.stop() } }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             // Back from System Settings: check again.
             if page == 1, appManagement == .blocked { recheck() }
@@ -159,9 +163,8 @@ struct OnboardingView: View {
             // Only what works: each app that has accounts or can have them.
             VStack(spacing: 8) {
                 ForEach(model.ready) { provider in
-                    ProviderRow(provider: provider, accounts: model.accounts.filter { $0.provider == provider }) {
-                        add(for: provider)
-                    }
+                    ProviderRow(provider: provider, accounts: model.accounts.filter { $0.provider == provider },
+                                add: { add(for: provider) }, edit: { editing = $0 })
                 }
             }
             .padding(.top, 22)
@@ -171,8 +174,9 @@ struct OnboardingView: View {
             .buttonStyle(PillButtonStyle(prominent: !hasAdded, large: true))
             .disabled(!model.hasApp)
             .padding(.top, 18)
-            ForEach(Provider.all.filter { !$0.isAvailable }) { provider in
-                note((provider.unavailableReason ?? "").replacingOccurrences(of: ".", with: "") + ", so it can't be added.")
+            let blocked = Provider.all.filter { !$0.isAvailable && $0.isInstalled }.map(\.name)
+            if !blocked.isEmpty {
+                note("\(ListFormatter.localizedString(byJoining: blocked)) can't be added: \(blocked.count == 1 ? "it keeps" : "each keeps") just one sign-in for this Mac.")
             }
         }
     }
@@ -185,8 +189,6 @@ struct OnboardingView: View {
 
     // MARK: Footer
 
-    /// Back on the left, the step dots centred, the main button on the right: the
-    /// same places on every page, whichever buttons a page has.
     /// The step dots on the left, under the text; Back and the main button on the right.
     private var footer: some View {
         HStack(spacing: 10) {
@@ -227,7 +229,7 @@ struct OnboardingView: View {
     private func next() {
         switch page {
         case 1 where appManagement == .blocked:
-            NSWorkspace.shared.open(AppManagement.settingsURL)
+            openSettings()
         case 2:
             // The Dock choices apply now; accounts added next join them (Model.add).
             if dockApps != model.inDock { model.setInDock(dockApps) }
@@ -251,6 +253,20 @@ struct OnboardingView: View {
         Task {
             let result = await AppManagement.check()
             withAnimation(.snappy) { appManagement = result }
+            // Not allowed yet: open Settings at the right page, with the drag helper,
+            // once per visit to this step.
+            if result == .blocked, !openedSettings {
+                openedSettings = true
+                openSettings()
+            }
+        }
+    }
+
+    /// System Settings at App Management, plus the panel with AI Accounts' icon to drag
+    /// into its list; both go away once the permission is on.
+    private func openSettings() {
+        PermissionHelper.start {
+            withAnimation(.snappy) { appManagement = .allowed }
         }
     }
 
@@ -339,8 +355,45 @@ private struct ProviderRow: View {
     let provider: Provider
     let accounts: [Account]
     let add: () -> Void
+    let edit: (Account) -> Void
+    @State private var open = false
+    @State private var hovering = false
 
     var body: some View {
+        VStack(spacing: 0) {
+            Button {
+                if accounts.isEmpty { add() } else { withAnimation(.snappy(duration: 0.25)) { open.toggle() } }
+            } label: { header }
+            .buttonStyle(.plain)
+            .onHover { hovering = $0 }
+            if open {
+                VStack(spacing: 0) {
+                    ForEach(accounts) { account in
+                        Rectangle().fill(.white.opacity(0.08)).frame(height: 1).padding(.leading, 54)
+                        AccountLine(account: account) { edit(account) }
+                    }
+                    Rectangle().fill(.white.opacity(0.08)).frame(height: 1).padding(.leading, 54)
+                    Button(action: add) {
+                        HStack(spacing: 12) {
+                            Image(systemName: "plus").font(.system(size: 12, weight: .semibold)).frame(width: 30)
+                            Text("Add \(provider.name) account").font(.system(size: 12.5, weight: .medium))
+                            Spacer()
+                        }
+                        .foregroundStyle(.white.opacity(0.7))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .glass(radius: 12, highlighted: hovering || open)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private var header: some View {
         HStack(spacing: 12) {
             Image(nsImage: provider.icon)
                 .resizable()
@@ -351,8 +404,13 @@ private struct ProviderRow: View {
                 .foregroundStyle(.white)
             Spacer(minLength: 8)
             if accounts.isEmpty {
-                Button("Add", action: add)
-                    .buttonStyle(PillButtonStyle())
+                Text("Add")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(.white.opacity(0.12)))
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.2)))
             } else {
                 HStack(spacing: -8) {
                     ForEach(Array(accounts.prefix(4).enumerated()), id: \.offset) { i, account in
@@ -362,7 +420,6 @@ private struct ProviderRow: View {
                             .frame(width: 26, height: 26)
                             .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
                             .zIndex(Double(-i))
-                            .help(account.title)
                     }
                     if accounts.count > 4 {
                         Text("+\(accounts.count - 4)")
@@ -377,13 +434,33 @@ private struct ProviderRow: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.white.opacity(0.7))
                     .monospacedDigit()
-                    .padding(.leading, 4)
+                    .frame(minWidth: 72, alignment: .trailing)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .rotationEffect(.degrees(open ? 90 : 0))
             }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .glass(radius: 12)
-        .accessibilityElement(children: .combine)
+        .contentShape(Rectangle())
+    }
+}
+
+/// One account under its app in the last step, with Edit.
+private struct AccountLine: View {
+    let account: Account
+    let edit: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(nsImage: account.icon).resizable().interpolation(.high).frame(width: 30, height: 30)
+            Text(account.title).font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
+            Spacer()
+            Button("Edit", action: edit).buttonStyle(PillButtonStyle())
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 7)
     }
 }
 

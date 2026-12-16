@@ -21,7 +21,9 @@ struct ReachOptions: View {
                     .opacity(quickSwitcher ? 1 : 0.45)
             }
             divider
-            row("power", "Open at login", "AI Accounts starts with your Mac",
+            // Plainly: running in the background is what lets a sign-in from the
+            // browser go back to the account that asked for it.
+            row("power", "Open at login", "Keeps the menu bar ready, and browser sign-ins going to the right account",
                 isOn: Binding(get: { atLogin }, set: { on in
                     LoginItems.setAppOpensAtLogin(on)
                     atLogin = LoginItems.appOpensAtLogin
